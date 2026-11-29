@@ -1,10 +1,11 @@
 """Porte la page de pointage du labo sur le site : ciprio-lab/annot_modeles/index.html -> app/pointage.html.
 
-La page est reprise TELLE QUELLE (mêmes dessins, mêmes textes, mêmes règles du fondateur). Trois retouches seulement :
+La page est reprise TELLE QUELLE (mêmes dessins, mêmes textes, mêmes règles du fondateur). Quatre retouches seulement :
   1. charger Supabase + assets/app/commun.js + assets/app/pointage-pont.js avant le script de la page
      (pointage-pont.js redirige les appels /api/... du serveur local vers Supabase et le pont du moteur) ;
   2. les images viennent du dépôt Supabase : img.src = await CIPRIO_IMAGE(nom) au lieu de "frames/" + nom ;
-  3. page non indexée par les moteurs de recherche.
+  3. page non indexée par les moteurs de recherche ;
+  4. écran de fin : bouton « Retour à l'accueil » vers l'espace du coach.
 À relancer après chaque modification de la page du labo :  python tools/porter_pointage.py [chemin/vers/ciprio-lab]
 """
 import os
@@ -38,6 +39,12 @@ html = remplace_une_fois(html, 'img.src = "frames/" + list[idx];', 'img.src = aw
 html = remplace_une_fois(html, '<meta charset="utf-8">', '<meta charset="utf-8">\n<meta name="robots" content="noindex,nofollow">')
 html = remplace_une_fois(html, "<!doctype html>\n", "<!doctype html>\n<!-- FICHIER GÉNÉRÉ par tools/porter_pointage.py depuis "
                          "ciprio-lab/annot_modeles/index.html : ne pas modifier ici. -->\n")
+# 4. écran de fin : sur le site, le coach repart vers son espace (fondateur 29/11/2026 : « un truc du style retour à
+#    l'accueil ») ; « Revoir mes images » reste à côté
+html = remplace_une_fois(html, '<div class="meta" style="margin-top:28px"><button id="back">',
+                         '<div class="meta" style="margin-top:28px;display:flex;gap:10px;flex-wrap:wrap">'
+                         '<button id="accueil" onclick="location.href=\'/app\'" style="background:var(--ink,#111);color:#fff;border-color:var(--ink,#111)">'
+                         '<span class="fr" style="color:#fff">Retour à l\'accueil →</span><span class="en" style="color:#fff">Back to home →</span></button><button id="back">')
 os.makedirs(os.path.dirname(DST), exist_ok=True)
 open(DST, "w", encoding="utf-8", newline="\n").write(html)
 print("page portée :", DST)
