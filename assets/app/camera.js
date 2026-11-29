@@ -105,7 +105,7 @@
         const ex = tx - p.x, ey = ty - p.y, d = Math.hypot(ex, ey);
         const vv = Math.min(vmax, d * 1.4), dx = d > 1e-3 ? (ex / d) * vv : 0, dy = d > 1e-3 ? (ey / d) * vv : 0;
         let ax = dx - p.vx, ay = dy - p.vy; const an = Math.hypot(ax, ay), amx = amax * dt;
-        if (an > amx) { ax *= amx / an; ay *= amx / an; }
+        if (an > amx && an > 0) { ax *= amx / an; ay *= amx / an; }
         p.vx += ax; p.vy += ay;
         p.x = clamp(p.x + p.vx * dt, 1.5, L - 1.5); p.y = clamp(p.y + p.vy * dt, 1.5, W - 1.5);
       });
@@ -114,6 +114,15 @@
 
     // ---------------------------------------------------------------- caméra (Veo : panoramique + inclinaison, pas de roulis)
     const cam = { yaw: 0, tilt: 0.4, f: 1 };
+    // filet de sécurité : si une valeur devient invalide, on remet le jeu en place au lieu d'afficher un terrain vide
+    const fini = (v) => Number.isFinite(v);
+    const sain = () => fini(cam.yaw) && fini(cam.tilt) && fini(cam.f) && fini(ballon.x) && fini(ballon.y) && A.every((p) => fini(p.x) && fini(p.y)) && B.every((p) => fini(p.x) && fini(p.y));
+    function reprendre() {
+      for (const p of [...A, ...B]) Object.assign(p, { x: p.bx, y: p.by, vx: 0, vy: 0 });
+      Object.assign(ballon, { x: L / 2, y: W / 2, k: 1, hold: 0.4, team: "a", idx: 6, left: 4 });
+      Object.assign(repere, { x: L / 2, y: W / 2 }); equipe.v = 1; press = null;
+      Object.assign(cam, { yaw: 0, tilt: 0.4, f: 1 });
+    }
     function viser(dt) {
       const dx = ballon.x - CAM.x, dy = Math.max(8, CAM.y - (ballon.y - 6));
       const yaw = Math.atan2(dx, dy) * 0.9;
@@ -243,10 +252,15 @@
     }
     function image(t) {
       if (!canvas.isConnected) { anime = false; return; }
-      const dt = Math.min(0.05, (t - tPrec) / 1000); tPrec = t;
-      avancer(dt); viser(dt);
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      tribunes(); terrain(); joueurs();
+      // le premier horodatage d'images peut précéder performance.now() : jamais de temps négatif
+      const dt = clamp((t - tPrec) / 1000, 0, 0.05); tPrec = Math.max(tPrec, t);
+      try {
+        if (!w || !h) taille();                 // toile pas encore posée dans la page : on remesure
+        if (dt > 0) { avancer(dt); viser(dt); }
+        if (!sain()) reprendre();
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        tribunes(); terrain(); joueurs();
+      } catch (e) { reprendre(); }              // une image ratée ne fige jamais l'animation sur le ciel
       if (anime && !calme) requestAnimationFrame(image);
     }
     function taille() {

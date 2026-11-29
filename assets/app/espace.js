@@ -412,10 +412,25 @@
 
   // ---------------------------------------------------------------- états
   const EN_COURS = ["video_recue", "preparation", "a_pointer", "pointage_fini", "calcul", "controle"];
+  // Avancement RÉEL (29/11) : chaque étape pèse sa durée ; dans l'étape, la part faite est MESURÉE (matchs.avancement,
+  // écrit par le moteur d'après son dossier : suivi_site.py) ; « à vous » = images pointées / images demandées.
+  // Une étape de la machine n'est « en cours » que si le moteur a donné signe de vie depuis moins de 5 min (vivant_le).
+  const POIDS = { cree: 2, video_recue: 3, preparation: 10, a_pointer: 10, pointage_fini: 2, calcul: 65, controle: 8, termine: 0 };
+  const MACHINE = ["video_recue", "preparation", "pointage_fini", "calcul", "controle"];
+  const partEtape = (m) => (m.etat === "a_pointer" ? (D && D.nImg[m.id] ? Math.min(1, (D.nPt[m.id] || 0) / D.nImg[m.id]) : 0) : Math.max(0, Math.min(1, m.avancement || 0)));
+  const pct = (m) => {
+    if (m.etat === "termine") return 100;
+    let s = 0;
+    for (const e of ETATS) { if (e.k === m.etat) return Math.min(99, Math.floor(s + POIDS[e.k] * partEtape(m))); s += POIDS[e.k]; }
+    return 0;
+  };
+  const actif = (m) => MACHINE.includes(m.etat) && !!m.vivant_le && Date.now() - new Date(m.vivant_le).getTime() < 5 * 60e3;
+  const enPause = (m) => MACHINE.includes(m.etat) && !actif(m);
+  const pillM = (m) => (enPause(m) ? `<span class="pill pause" title="${esc(m.message || "")}">${T("Paused", "En pause")} · ${esc(etatNom(m.etat))}</span>` : pill(m.etat));
+  const pctAttr = (m) => `data-pct="${m.id}"`;
   const pillClass = (e) => (e === "a_pointer" ? "turn" : e === "termine" ? "done" : e === "erreur" ? "err" : ["preparation", "calcul", "controle"].includes(e) ? "work" : "");
   const pill = (e) => `<span class="pill ${pillClass(e)}">${esc(etatNom(e))}</span>`;
   const frise = (e) => { const i = ETATS.findIndex((x) => x.k === e); return `<div class="frise" aria-hidden="true">${ETATS.map((_, j) => `<span class="${j < i ? "on" : j === i ? "now" : ""}"></span>`).join("")}</div>`; };
-  const pct = (e) => Math.round(((ETATS.findIndex((x) => x.k === e) + 1) / ETATS.length) * 100);
   const score = (m) => (m.score_nous != null && m.score_eux != null ? `${m.score_nous} – ${m.score_eux}` : "");
   function mrow(m) {
     const d = m.date_match ? new Date(m.date_match + "T12:00:00") : new Date(m.cree_le);
@@ -423,7 +438,7 @@
       <div class="date"><b>${d.getDate()}</b><span>${esc(fmtDate(d, { month: "short" }).replace(".", ""))}</span></div>
       <div><h3>${esc(m.titre)}</h3><p class="mmeta">${esc([m.competition, m.domicile === true ? T("Home", "Domicile") : m.domicile === false ? T("Away", "Extérieur") : ""].filter(Boolean).join(" · ") || fmtDate(d))}</p>
         ${m.etat !== "erreur" ? frise(m.etat) : ""}</div>
-      <div class="r">${score(m) ? `<span class="score">${esc(score(m))}</span>` : ""}${pill(m.etat)}</div></a>`;
+      <div class="r">${score(m) ? `<span class="score">${esc(score(m))}</span>` : ""}${pillM(m)}</div></a>`;
   }
   const vide = (icone, t1, t2, bouton) => `<div class="co-card empty">${icone}<p><b style="color:var(--ink)">${t1}</b></p>${t2 ? `<p class="small">${t2}</p>` : ""}${bouton || ""}</div>`;
 
@@ -435,10 +450,32 @@
     const m = D.matchs.filter((x) => EN_COURS.includes(x.etat)).sort((a, b) => new Date(b.maj_le) - new Date(a.maj_le))[0];
     if (!m) { el.className = "co-prog idle"; el.href = "#/videos"; el.innerHTML = `<span class="live"><i></i>${T("Idle", "Au calme")}</span><span>${T("No analysis in progress", "Aucune analyse en cours")}</span>`; return; }
     el.className = "co-prog"; el.href = "#/match/" + m.id;
-    el.innerHTML = `<span class="live"><i></i>${m.etat === "a_pointer" ? T("Your turn", "À vous") : T("Live", "En cours")}</span>
-      <span class="mid"><b>${esc(m.titre)} · <span class="muted" style="font-weight:500">${esc(etatNom(m.etat))}</span></b><span class="bar"><i style="width:${pct(m.etat)}%"></i></span></span><span class="pct">${pct(m.etat)} %</span>`;
+    el.className = "co-prog" + (enPause(m) ? " pause" : "");
+    el.innerHTML = `<span class="live"><i></i>${m.etat === "a_pointer" ? T("Your turn", "À vous") : enPause(m) ? T("Paused", "En pause") : T("Live", "En cours")}</span>
+      <span class="mid"><b>${esc(m.titre)} · <span class="muted" style="font-weight:500">${esc(etatNom(m.etat))}</span></b><span class="bar"><i ${pctAttr(m)} style="width:${pct(m)}%"></i></span></span><span class="pct"><span ${pctAttr(m)}>${pct(m)}</span> %</span>`;
   }
-  setInterval(async () => { if (session && D && D.matchs.some((x) => EN_COURS.includes(x.etat))) { await charger(); majProgression(); } }, 30000);
+  // En direct : toutes les 15 s tant qu'une analyse avance. Changement d'étape ou passage en pause -> la page se redessine ;
+  // simple progrès dans l'étape -> seuls les pourcentages et messages bougent (la caméra et les lignes ouvertes restent).
+  const sigEtapes = () => JSON.stringify(D.matchs.map((m) => [m.id, m.etat, actif(m)]));
+  const sigFine = () => JSON.stringify([D.matchs.map((m) => [m.id, m.avancement, m.message]), D.nPt]);
+  function majFine() {
+    D.matchs.forEach((m) => {
+      document.querySelectorAll(`[data-pct="${m.id}"]`).forEach((el) => (el.tagName === "I" ? (el.style.width = pct(m) + "%") : (el.textContent = pct(m))));
+      document.querySelectorAll(`[data-msg="${m.id}"]`).forEach((el) => (el.textContent = m.message || ""));
+    });
+  }
+  let garderDefilement = false;
+  setInterval(async () => {
+    if (!session || !D || document.hidden || !D.matchs.some((x) => EN_COURS.includes(x.etat) || x.etat === "cree")) return;
+    const e0 = sigEtapes(), f0 = sigFine();
+    try { await charger(); } catch { return; }
+    majProgression();
+    const h = location.hash.replace(/^#/, "") || "/";
+    const affichage = h === "/" || h === "/rapports" || /^\/videos/.test(h) || /^\/match\/[0-9a-f-]{36}(\/suivi)?$/.test(h);
+    if (!affichage) return;
+    if (sigEtapes() !== e0) { garderDefilement = true; route(); }
+    else if (sigFine() !== f0) majFine();
+  }, 15000);
 
   function menu(h) {
     const aPointer = D.matchs.filter((x) => x.etat === "a_pointer").length;
@@ -485,15 +522,16 @@
     // ---- vue caméra, toute la largeur : vert = une analyse avance, blanc = rien en cours
     const dateTxt = fmtDate(new Date(), { weekday: "long", day: "numeric", month: "long" });
     const stage = cur ? `
-      <section class="stage vert" aria-label="${T("Analysis in progress", "Analyse en cours")}">
+      <section class="stage vert${enPause(cur) ? " pause" : ""}" aria-label="${T("Analysis in progress", "Analyse en cours")}">
         <canvas id="cam" aria-hidden="true"></canvas>
         <div class="stage-top">
-          <div class="st-l"><span class="label"><i class="dot"></i>${esc(prenom ? `${salut}, ${prenom}` : salut)} · ${esc(dateTxt)}</span>
-            <h1>${cur.etat === "a_pointer" ? T("Your turn: set up the pitch", "À vous : réglez le terrain") : T("Analysis in progress…", "Analyse en cours…")}</h1>
-            <p><b>${esc(cur.titre)}</b>${score(cur) ? " · " + esc(score(cur)) : ""} — ${T("step", "étape")} ${iCur + 1}/${ETATS.length} : ${esc(etatNom(cur.etat))}</p></div>
-          <div class="st-r"><b class="st-pct">${pct(cur.etat)}<small>%</small></b>
+          <div class="st-l"><span class="label"><i class="dot${enPause(cur) ? " off" : ""}"></i>${esc(prenom ? `${salut}, ${prenom}` : salut)} · ${esc(dateTxt)}</span>
+            <h1>${cur.etat === "a_pointer" ? T("Your turn: set up the pitch", "À vous : réglez le terrain") : enPause(cur) ? T("Analysis paused", "Analyse en pause") : T("Analysis in progress…", "Analyse en cours…")}</h1>
+            <p><b>${esc(cur.titre)}</b>${score(cur) ? " · " + esc(score(cur)) : ""} — ${T("step", "étape")} ${iCur + 1}/${ETATS.length} : ${esc(etatNom(cur.etat))}</p>
+            ${cur.message && cur.etat !== "a_pointer" ? `<p class="st-msg" data-msg="${cur.id}">${esc(cur.message)}</p>` : ""}</div>
+          <div class="st-r"><b class="st-pct"><span ${pctAttr(cur)}>${pct(cur)}</span><small>%</small></b>
             ${cur.etat === "a_pointer" ? `<a class="btn btn-ink btn-sm" href="/app/pointage?match=${cur.id}">${T("Set up the pitch →", "Régler le terrain →")}</a>` : `<a class="btn btn-ink btn-sm" href="#/match/${cur.id}">${T("Open the match →", "Ouvrir le match →")}</a>`}</div>
-          <div class="st-bar"><i style="width:${pct(cur.etat)}%"></i></div>
+          <div class="st-bar"><i ${pctAttr(cur)} style="width:${pct(cur)}%"></i></div>
           <ol class="st-steps">${ETATS.map((e, j) => `<li class="${j < iCur ? "on" : j === iCur ? "now" : ""}">${esc(T(e.en, e.fr))}</li>`).join("")}</ol>
         </div>
       </section>`
@@ -522,7 +560,7 @@
       const pret = m.etat === "termine";
       const vic = m.score_nous != null && m.score_eux != null ? (m.score_nous > m.score_eux ? ["V", T("Win", "Victoire")] : m.score_nous < m.score_eux ? ["D", T("Loss", "Défaite")] : ["N", T("Draw", "Nul")]) : null;
       return `<a class="rcard" href="#/match/${m.id}/${pret ? "rapport" : "suivi"}">
-        <div class="rc-top"><span class="label">${esc([fmtDate(m.date_match, { day: "numeric", month: "short", year: "numeric" }), m.competition].filter(Boolean).join(" · ") || T("Match", "Match"))}</span>${pret ? `<span class="pill done">${T("Report", "Rapport")}</span>` : pill(m.etat)}</div>
+        <div class="rc-top"><span class="label">${esc([fmtDate(m.date_match, { day: "numeric", month: "short", year: "numeric" }), m.competition].filter(Boolean).join(" · ") || T("Match", "Match"))}</span>${pret ? `<span class="pill done">${T("Report", "Rapport")}</span>` : pillM(m)}</div>
         <div class="rc-mid"><h3>${esc(m.titre)}</h3>${score(m) ? `<span class="rc-score">${esc(score(m))}${vic ? `<i class="res res-${vic[0]}" title="${vic[1]}">${vic[0]}</i>` : ""}</span>` : ""}</div>
         <dl class="rc-dl">
           <div><dt>${T("Game plan", "Plan de jeu")}</dt><dd>${p.nom ? esc(p.nom) : "—"}</dd></div>
@@ -531,7 +569,7 @@
           <div><dt>${T("Line-up", "Composition")}</dt><dd>${compo ? `${compo}/11` : "—"}</dd></div>
           <div><dt>${T("Venue", "Lieu")}</dt><dd>${m.domicile == null ? "—" : m.domicile ? T("Home", "Domicile") : T("Away", "Extérieur")}</dd></div>
         </dl>
-        ${pret ? "" : `<div class="rc-prog"><span class="frise-txt">${esc(etatNom(m.etat))}</span><span class="bar"><i style="width:${pct(m.etat)}%"></i></span></div>`}
+        ${pret ? "" : `<div class="rc-prog"><span class="frise-txt">${esc(etatNom(m.etat))}</span><span class="bar"><i ${pctAttr(m)} style="width:${pct(m)}%"></i></span></div>`}
         <span class="rc-go">${pret ? T("Open the report", "Ouvrir le rapport") : T("Follow the analysis", "Suivre l'analyse")} →</span></a>`;
     };
     const rapports = finis.length ? finis.slice(0, 3) : M.slice(0, 3);
@@ -582,7 +620,7 @@
         </div>
       </div>`;
     if (arreterCamera) arreterCamera();
-    if (window.CIPRIO_CAMERA) arreterCamera = CIPRIO_CAMERA.monter($("cam"), { mode: "vert" });
+    arreterCamera = window.CIPRIO_CAMERA ? CIPRIO_CAMERA.monter($("cam"), { mode: "vert" }) : null;
   }
 
   // ================================================================ NOUVELLE VIDÉO
@@ -707,11 +745,11 @@
         <span class="vr-date"><b>${d.getDate()}</b>${esc(fmtDate(d, { month: "short", year: "numeric" }).replace(".", ""))}</span>
         <span class="vr-score">${score(m) ? `${esc(score(m))}${r ? `<i class="res res-${r}">${r}</i>` : ""}` : "—"}</span>
         <span class="vr-plan">${p.nom ? `<b>${esc(p.nom)}</b><small>${esc(p.systeme || "")}</small>` : `<small>${T("No plan", "Pas de plan")}</small>`}</span>
-        <span class="vr-state">${pill(m.etat)}${!fini && !err ? `<span class="vr-bar"><i style="width:${pct(m.etat)}%"></i></span><small>${pct(m.etat)} %</small>` : ""}</span>
+        <span class="vr-state">${pillM(m)}${!fini && !err ? `<span class="vr-bar"><i ${pctAttr(m)} style="width:${pct(m)}%"></i></span><small><span ${pctAttr(m)}>${pct(m)}</span> %</small>` : ""}</span>
         <span class="vr-chev" aria-hidden="true"></span>
       </div>
       <div class="vr-more"><div class="vr-in">
-        <div class="vr-vid" data-vid="${m.id}"><canvas></canvas><div class="vr-hud"><span><i></i>${fini ? T("Analysed", "Analysé") : err ? T("Stopped", "Arrêté") : T("Processing", "Traitement")}</span><b>${fini ? "100 %" : err ? "—" : pct(m.etat) + " %"}</b></div>${!fini && !err ? `<span class="vr-scan"></span>` : ""}</div>
+        <div class="vr-vid" data-vid="${m.id}"><canvas></canvas><div class="vr-hud"><span><i></i>${fini ? T("Analysed", "Analysé") : err ? T("Stopped", "Arrêté") : (enPause(m) ? T("Paused", "En pause") : T("Processing", "Traitement"))}</span><b>${fini ? "100 %" : err ? "—" : `<span ${pctAttr(m)}>${pct(m)}</span> %`}</b></div>${!fini && !err ? `<span class="vr-scan"></span>` : ""}</div>
         ${plus}
       </div></div>
     </div>`;
@@ -773,7 +811,7 @@
       else if (m.etat === "erreur") action = `<div class="callout err" style="margin-top:18px"><p><b>${T("A problem occurred.", "Un problème est survenu.")}</b> ${T("Ciprio has been notified and will get back to you.", "Ciprio est prévenu et revient vers vous.")}</p></div>`;
       else if (m.etat === "cree") action = `<div class="callout info" style="margin-top:18px"><p>${T("Ciprio will fetch the video and prepare the images to point. You'll be notified here.", "Ciprio va récupérer la vidéo et préparer les images à pointer. Vous le verrez ici.")}</p></div>`;
       else if (m.etat === "termine") action = `<div class="callout" style="margin-top:18px"><p><b>${T("Analysis complete.", "Analyse terminée.")}</b> ${T("Open the report.", "Ouvrez le rapport.")}</p><a class="btn btn-ink btn-sm" href="#/match/${m.id}/rapport">${T("See the report →", "Voir le rapport →")}</a></div>`;
-      else if (["pointage_fini", "calcul", "controle"].includes(m.etat)) action = `<div class="callout info" style="margin-top:18px"><p>${T("Pitch set up ✓ Ciprio is now working on the whole match. Nothing to do on your side.", "Terrain réglé ✓ Ciprio travaille maintenant sur tout le match. Rien à faire de votre côté.")}</p>${nImg ? `<a class="btn btn-line btn-sm" href="/app/pointage?match=${m.id}">${T("See my markings", "Revoir mes repères")}</a>` : ""}</div>`;
+      else if (["pointage_fini", "calcul", "controle"].includes(m.etat)) action = `<div class="callout ${enPause(m) ? "pause" : "info"}" style="margin-top:18px"><p><b>${enPause(m) ? T("Paused.", "En pause.") : T("In progress.", "En cours.")}</b> <span data-msg="${m.id}">${esc(m.message || T("Ciprio is working on the whole match.", "Ciprio travaille sur tout le match."))}</span> — <span ${pctAttr(m)}>${pct(m)}</span> %</p><p class="small muted">${T("Pitch set up ✓ Nothing to do on your side.", "Terrain réglé ✓ Rien à faire de votre côté.")}</p>${nImg ? `<a class="btn btn-line btn-sm" href="/app/pointage?match=${m.id}">${T("See my markings", "Revoir mes repères")}</a>` : ""}</div>`;
       corps = `<div class="grid g-main"><div class="co-card"><h2>${T("Analysis progress", "Avancement de l'analyse")}</h2>
           <ol class="steps">${ETATS.map((e, j) => `<li class="${m.etat === "erreur" ? "" : j < i ? "on" : j === i ? "now" : ""}"><b>${j < i ? "✓" : j + 1}</b>${esc(T(e.en, e.fr))}</li>`).join("")}</ol>${action}</div>
         <div class="stack"><div class="co-card"><h2>${T("Match", "Match")}</h2><dl class="dl" style="margin-top:14px">
@@ -813,7 +851,7 @@
         <div class="co-actions"><button class="btn btn-ink" type="submit">${T("Save", "Enregistrer")}</button></div><p class="form-msg" id="m"></p></form>`;
     }
     view.innerHTML = `<a class="back" href="#/videos">← ${T("Videos", "Vidéos")}</a>
-      <div class="co-head"><div><span class="label">${esc([fmtDate(m.date_match), m.competition].filter(Boolean).join(" · "))}</span><h1>${esc(m.titre)}${score(m) ? ` <span class="muted" style="font-weight:500">${esc(score(m))}</span>` : ""}</h1></div>${pill(m.etat)}</div>
+      <div class="co-head"><div><span class="label">${esc([fmtDate(m.date_match), m.competition].filter(Boolean).join(" · "))}</span><h1>${esc(m.titre)}${score(m) ? ` <span class="muted" style="font-weight:500">${esc(score(m))}</span>` : ""}</h1></div>${pillM(m)}</div>
       <nav class="tabs">${tabs.map(([k, t]) => `<a href="#/match/${m.id}/${k}"${k === onglet ? ' aria-current="page"' : ""}>${t}</a>`).join("")}</nav>${corps}`;
     if (onglet === "plan") $("savePlan").addEventListener("click", async () => {
       const p = D.plans.find((x) => x.id === $("plan").value);
@@ -1268,7 +1306,8 @@
     const h = location.hash.replace(/^#/, "") || "/";
     menu(h);
     majProgression();
-    window.scrollTo(0, 0);
+    if (!garderDefilement) window.scrollTo(0, 0);
+    garderDefilement = false;
     poserEtiquette(h);
     if (h === "/nouveau") return nouveauView();
     const mv = h.match(/^\/videos(?:\/(tous|pour_vous|en_cours|termines|erreur))?$/);

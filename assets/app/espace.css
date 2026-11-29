@@ -1020,3 +1020,12 @@ textarea.prompt:focus{outline:0;border-color:var(--ink);box-shadow:0 0 0 3px rgb
   .co-side .spacer{display:block;flex:1;min-height:14px}
   body.menu-ouvert{overflow:hidden}
 }
+
+/* ---------------------------------------------------------------- avancement réel : « en pause » quand rien ne tourne (29/11) */
+.pill.pause{color:var(--muted);border-color:var(--line);background:var(--bg)}.pill.pause::before{background:#b6bdb9;animation:none}
+.co-prog.pause .live{color:var(--muted)}.co-prog.pause .live i{background:#b6bdb9;animation:none}.co-prog.pause .bar i{background:#9aa29e}
+.stage .label .dot.off{background:#8b948f;animation:none}
+.stage.pause .st-bar i{background:#8b948f}
+.stage .st-msg{font-size:.85rem;color:#9aa29e;margin-top:2px}
+.callout.pause{background:var(--bg);border-color:var(--line)}
+.stage.pause .st-bar i::after{display:none}.st-bar i{transition:width .5s}
