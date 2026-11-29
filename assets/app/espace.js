@@ -469,6 +469,23 @@
     });
   }
   let garderDefilement = false;
+  // nouvelle version du site publiée pendant que la page est ouverte (fondateur 29/11 : page restée sur l'ancienne
+  // version, la demande du terrain n'apparaissait pas) : rechargement tout seul, sur un écran de consultation seulement
+  let versionVue = null;
+  setInterval(async () => {
+    if (document.hidden) return;
+    try {
+      const r = await fetch("/assets/app/espace.js", { method: "HEAD", cache: "no-store" });
+      const v = r.ok && (r.headers.get("etag") || r.headers.get("last-modified"));
+      if (!v) return;
+      if (versionVue && v !== versionVue) {
+        const h = location.hash.replace(/^#/, "") || "/";
+        const lecture = h === "/" || h === "/rapports" || /^\/videos/.test(h) || /^\/match\/[0-9a-f-]{36}(\/(suivi|rapport))?$/.test(h);
+        if (lecture && !document.querySelector("input:focus, textarea:focus, select:focus")) return location.reload();
+      }
+      versionVue = versionVue || v;
+    } catch {}
+  }, 60000);
   setInterval(async () => {
     if (!session || !D || document.hidden || !D.matchs.some((x) => EN_COURS.includes(x.etat) || x.etat === "cree")) return;
     const e0 = sigEtapes(), f0 = sigFine();
