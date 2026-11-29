@@ -408,6 +408,10 @@
     D.equipe = D.equipes[0] || null;
     return D;
   }
+  // le pointage demande d'abord le terrain exact (fondateur, 29/11/2026 : « tu sais pas sur quel terrain du TFC on
+  // joue […] tu es obligé de demander ») : sans terrain choisi, « Régler le terrain » ouvre le choix du terrain
+  const aTerrain = (m) => !!((m.video || {}).terrain);
+  const lienPointage = (m) => (aTerrain(m) ? `/app/pointage?match=${m.id}` : `#/match/${m.id}/terrain`);
   const initiales = () => { const n = (D && D.profil.nom) || session.user.email; return n.split(/[\s@.]+/).filter(Boolean).slice(0, 2).map((x) => x[0].toUpperCase()).join(""); };
 
   // ---------------------------------------------------------------- états
@@ -530,7 +534,7 @@
             <p><b>${esc(cur.titre)}</b>${score(cur) ? " · " + esc(score(cur)) : ""} — ${T("step", "étape")} ${iCur + 1}/${ETATS.length} : ${esc(etatNom(cur.etat))}</p>
             ${cur.message && cur.etat !== "a_pointer" ? `<p class="st-msg" data-msg="${cur.id}">${esc(cur.message)}</p>` : ""}</div>
           <div class="st-r"><b class="st-pct"><span ${pctAttr(cur)}>${pct(cur)}</span><small>%</small></b>
-            ${cur.etat === "a_pointer" ? `<a class="btn btn-ink btn-sm" href="/app/pointage?match=${cur.id}">${T("Set up the pitch →", "Régler le terrain →")}</a>` : `<a class="btn btn-ink btn-sm" href="#/match/${cur.id}">${T("Open the match →", "Ouvrir le match →")}</a>`}</div>
+            ${cur.etat === "a_pointer" ? `<a class="btn btn-ink btn-sm" href="${lienPointage(cur)}">${T("Set up the pitch →", "Régler le terrain →")}</a>` : `<a class="btn btn-ink btn-sm" href="#/match/${cur.id}">${T("Open the match →", "Ouvrir le match →")}</a>`}</div>
           <div class="st-bar"><i ${pctAttr(cur)} style="width:${pct(cur)}%"></i></div>
           <ol class="st-steps">${ETATS.map((e, j) => `<li class="${j < iCur ? "on" : j === iCur ? "now" : ""}">${esc(T(e.en, e.fr))}</li>`).join("")}</ol>
         </div>
@@ -728,7 +732,7 @@
           ${nImg ? `<a class="act" href="/app/pointage?match=${m.id}"><b>${T("My markings", "Mes repères")}</b><small>${nPt}/${nImg} images</small></a>` : ""}
         </div>`;
     } else {
-      const action = m.etat === "a_pointer" ? `<a class="btn btn-ink btn-sm" href="/app/pointage?match=${m.id}">${T("Set up the pitch →", "Régler le terrain →")}</a>`
+      const action = m.etat === "a_pointer" ? `<a class="btn btn-ink btn-sm" href="${lienPointage(m)}">${T("Set up the pitch →", "Régler le terrain →")}</a>`
         : `<a class="btn btn-ink btn-sm" href="#/match/${m.id}">${T("Open the match →", "Ouvrir le match →")}</a>`;
       plus = `<div class="vr-steps"><ol>${ETATS.map((e, j) => `<li class="${err ? "" : j < i ? "on" : j === i ? "now" : ""}"><b>${String(j + 1).padStart(2, "0")}</b>${esc(T(e.en, e.fr))}</li>`).join("")}</ol></div>
         <div class="vr-side">
@@ -807,7 +811,7 @@
     let corps = "";
     if (onglet === "suivi") {
       let action = "";
-      if (m.etat === "a_pointer") action = `<div class="callout" style="margin-top:18px"><p><b>${T("It's your turn.", "C'est à vous.")}</b> ${T("Point a few markings of the pitch on the images Ciprio chose. About 5 minutes.", "Pointez quelques repères du terrain sur les images choisies par Ciprio. Environ 5 minutes.")}${nImg ? ` <span class="muted">(${nPt}/${nImg} ${T("images done", "images faites")})</span>` : ""}</p><a class="btn btn-ink btn-sm" href="/app/pointage?match=${m.id}">${T("Set up the pitch →", "Régler le terrain →")}</a></div>`;
+      if (m.etat === "a_pointer") action = `<div class="callout" style="margin-top:18px"><p><b>${T("It's your turn.", "C'est à vous.")}</b> ${T("Point a few markings of the pitch on the images Ciprio chose. About 5 minutes.", "Pointez quelques repères du terrain sur les images choisies par Ciprio. Environ 5 minutes.")}${nImg ? ` <span class="muted">(${nPt}/${nImg} ${T("images done", "images faites")})</span>` : ""}</p><a class="btn btn-ink btn-sm" href="${lienPointage(m)}">${T("Set up the pitch →", "Régler le terrain →")}</a></div>`;
       else if (m.etat === "erreur") action = `<div class="callout err" style="margin-top:18px"><p><b>${T("A problem occurred.", "Un problème est survenu.")}</b> ${T("Ciprio has been notified and will get back to you.", "Ciprio est prévenu et revient vers vous.")}</p></div>`;
       else if (m.etat === "cree") action = `<div class="callout info" style="margin-top:18px"><p>${T("Ciprio will fetch the video and prepare the images to point. You'll be notified here.", "Ciprio va récupérer la vidéo et préparer les images à pointer. Vous le verrez ici.")}</p></div>`;
       else if (["video_recue", "preparation"].includes(m.etat)) action = `<div class="callout ${enPause(m) ? "pause" : "info"}" style="margin-top:18px"><p><b>${enPause(m) ? T("Paused.", "En pause.") : T("In progress.", "En cours.")}</b> <span data-msg="${m.id}">${esc(m.message || T("Ciprio is preparing the images to point.", "Ciprio prépare les images à pointer."))}</span> — <span ${pctAttr(m)}>${pct(m)}</span> %</p><p class="small muted">${T("You'll be asked to set up the pitch as soon as the images are ready.", "On vous demandera de régler le terrain dès que les images seront prêtes.")}</p></div>`;
@@ -818,12 +822,15 @@
       const V = m.video || {}, EQ = (V.equipes || []).filter(Boolean);
       const camp = !m.adversaire && EQ.length ? `<div class="callout" style="margin-bottom:18px"><p><b>${T("Which team do you coach in this match?", "Quelle équipe coachez-vous dans ce match ?")}</b> ${esc((V.equipes || []).map((x) => x || "?").join(" – "))}${V.stade ? ` · ${T("ground", "terrain")} : ${esc(V.stade)}` : ""}</p>
           <div class="co-actions" style="margin-top:10px">${(V.equipes || []).length === 2 && EQ.length === 2 ? V.equipes.map((x, k) => `<button class="btn btn-ink btn-sm" type="button" data-camp="${k}">${esc(x)}</button>`).join("") : ""}<a class="btn btn-line btn-sm" href="#/match/${m.id}/infos">${EQ.length === 2 ? T("Other", "Autre") : T("Fill in", "Compléter")}</a></div><p class="form-msg" id="mc"></p></div>` : "";
-      corps = `${camp}<div class="grid g-main"><div class="co-card"><h2>${T("Analysis progress", "Avancement de l'analyse")}</h2>
+      const VT = V.terrain;
+      const terrain = !VT && !["termine", "erreur"].includes(m.etat) ? `<div class="callout" style="margin-bottom:18px"><p><b>${T("Which pitch did you play on?", "Sur quel terrain avez-vous joué ?")}</b> ${T("Ciprio needs the exact pitch: its size changes the whole analysis. Once per ground.", "Ciprio a besoin du terrain exact : ses dimensions changent toute l'analyse. Une seule fois par terrain.")}</p>
+          <a class="btn btn-ink btn-sm" href="#/match/${m.id}/terrain">${T("Choose the pitch →", "Choisir le terrain →")}</a></div>` : "";
+      corps = `${camp}${terrain}<div class="grid g-main"><div class="co-card"><h2>${T("Analysis progress", "Avancement de l'analyse")}</h2>
           <ol class="steps">${ETATS.map((e, j) => `<li class="${m.etat === "erreur" ? "" : j < i ? "on" : j === i ? "now" : ""}"><b>${j < i ? "✓" : j + 1}</b>${esc(T(e.en, e.fr))}</li>`).join("")}</ol>${action}</div>
         <div class="stack"><div class="co-card"><h2>${T("Match", "Match")}</h2><dl class="dl" style="margin-top:14px">
           <dt>${T("Your team", "Votre équipe")}</dt><dd>${esc((m.video || {}).camp || (m.adversaire && D.equipe && D.equipe.nom) || "–")}</dd>
           <dt>${T("Opponent", "Adversaire")}</dt><dd>${esc(m.adversaire || "–")}</dd>
-          <dt>${T("Ground", "Stade")}</dt><dd>${esc((m.video || {}).stade || (m.domicile && D.equipe && D.equipe.stade) || "–")}</dd>
+          <dt>${T("Ground", "Stade")}</dt><dd>${(m.video || {}).terrain ? `${esc(terrainNom(m.video.terrain))}<br><span class="small muted">${esc(terrainDims(m.video.terrain))}</span> · <a href="#/match/${m.id}/terrain">${T("change", "changer")}</a>` : `${esc((m.video || {}).stade || (m.domicile && D.equipe && D.equipe.stade) || "–")}${!["termine", "erreur"].includes(m.etat) ? ` · <a href="#/match/${m.id}/terrain">${T("choose the exact pitch", "choisir le terrain exact")}</a>` : ""}`}</dd>
           <dt>${T("Competition", "Compétition")}</dt><dd>${esc(m.competition || "–")}</dd>
           <dt>${T("Date", "Date")}</dt><dd>${esc(fmtDate(m.date_match) || "–")}</dd>
           <dt>${T("Venue", "Lieu")}</dt><dd>${m.domicile == null ? "–" : m.domicile ? T("Home", "Domicile") : T("Away", "Extérieur")}</dd>
@@ -884,6 +891,124 @@
       const { error } = await sb.from("matchs").update(rec).eq("id", m.id);
       if (error) return msg($("m"), error.message, "err");
       await charger(); msg($("m"), T("Saved.", "Enregistré."), "ok");
+    });
+  }
+
+  // ================================================================ TERRAIN DU MATCH
+  // Le coach choisit le terrain exact : ville -> terrains de foot à 11 recensés (Recensement des équipements sportifs,
+  // data-es), sur la carte satellite ; ou ses dimensions à la main. Enregistré dans matchs.video.terrain ; le pont du
+  // moteur (pont_site.py) en tire <dossier>/terrain.json et dims.txt (longueur x largeur) avant le suivi du match.
+  const GEO = "https://geo.api.gouv.fr/communes", RES = "https://equipements.sports.gouv.fr/api/explore/v2.1/catalog/datasets/data-es/records";
+  const terrainNom = (t) => [t.site, t.nom && t.nom !== t.site ? t.nom : ""].filter(Boolean).join(" · ") || T("Pitch", "Terrain");
+  const terrainDims = (t) => [t.longueur && t.largeur ? `${t.longueur} × ${t.largeur} m` : T("size unknown", "dimensions inconnues"), t.mixte ? T("football / rugby ground", "terrain foot / rugby") : "", t.ville || ""].filter(Boolean).join(" · ");
+  let leaflet = null;
+  const chargerCarte = () => leaflet || (leaflet = new Promise((ok, ko) => {
+    const c = document.createElement("link"); c.rel = "stylesheet"; c.href = "https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"; document.head.appendChild(c);
+    const j = document.createElement("script"); j.src = "https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"; j.onload = () => ok(window.L.noConflict()); j.onerror = ko; document.head.appendChild(j);
+  }));
+  async function terrainView(id) {
+    const m = D.matchs.find((x) => x.id === id);
+    if (!m) { view.innerHTML = `<a class="back" href="#/videos">← ${T("Videos", "Vidéos")}</a>${vide("", T("Match not found", "Match introuvable"), "")}`; return; }
+    const V = m.video || {}, EQ = V.equipes || [];
+    const dom = EQ[0] || (m.domicile && D.equipe ? D.equipe.club || D.equipe.nom : "") || "";
+    // terrains déjà choisis pour vos autres matchs : un clic
+    const vus = new Map();
+    for (const x of D.matchs) { const t = (x.video || {}).terrain; if (t && !vus.has(t.id || t.site)) vus.set(t.id || t.site, t); }
+    view.innerHTML = `<a class="back" href="#/match/${m.id}">← ${esc(m.titre)}</a>
+      <div class="co-head"><div><span class="label">${T("Your pitch", "Votre terrain")}</span><h1>${T("Which pitch did you play on?", "Sur quel terrain avez-vous joué ?")}</h1>
+        <p>${esc(EQ.filter(Boolean).join(" – ") || m.titre)}. ${T("Ciprio needs the exact pitch: amateur pitches don't all have the same size, and the whole analysis depends on it.", "Ciprio a besoin du terrain exact : les terrains amateurs n'ont pas tous la même taille, et toute l'analyse en dépend.")}</p></div></div>
+      ${V.terrain ? `<div class="callout info" style="margin-bottom:18px"><p>${T("Chosen", "Choisi")} : <b>${esc(terrainNom(V.terrain))}</b> · ${esc(terrainDims(V.terrain))}</p></div>` : ""}
+      ${vus.size ? `<div class="co-card" style="margin-bottom:18px"><h2>${T("Your grounds", "Vos terrains")}</h2><div class="tr-list" style="margin-top:12px">${[...vus.values()].map((t, i) => `<button type="button" class="tr-g" data-vu="${i}"><b>${esc(t.site || t.nom)}</b><span>${esc(terrainDims(t))}</span></button>`).join("")}</div></div>` : ""}
+      <div class="co-card"><h2>${T("Find the pitch", "Trouver le terrain")}</h2>
+        <div class="frow" style="margin-top:12px"><div class="field tr-sugg"><label for="ville">${T("Town of the ground", "Ville du terrain")}</label><input id="ville" autocomplete="off" placeholder="${T("Start typing a town", "Tapez le début de la ville")}"><ul id="villes" hidden></ul></div>
+          <div class="field"><label for="snom">${T("Name of the ground", "Nom du stade")} <small>${T("(if you know it)", "(si vous le connaissez)")}</small></label><input id="snom" autocomplete="off" value="${esc(V.stade && !/^chez /.test(V.stade) ? V.stade : "")}" placeholder="${T("e.g. Stade Jean-Claude Mazet", "ex. Stade Jean-Claude Mazet")}"></div></div>
+        <div class="co-actions" style="margin-top:0"><button class="btn btn-ink btn-sm" id="chercher" type="button" disabled>${T("Find the pitches →", "Chercher les terrains →")}</button><span class="small muted" id="vh"></span></div>
+        <div class="tr-res" id="res" hidden><div class="tr-list" id="liste"></div><div id="carte" class="tr-map"></div></div>
+        <div class="tr-ok" id="ok" hidden><span><b id="okn"></b> <span class="muted" id="okd"></span></span><button class="btn btn-ink btn-sm" id="oui" type="button">${T("Yes, it's this pitch", "Oui, c'est ce terrain")}</button></div>
+        <p class="form-msg" id="tm"></p>
+        <details class="tr-main" style="margin-top:14px"><summary class="small">${T("My pitch isn't in the list", "Mon terrain n'est pas dans la liste")}</summary>
+          <div class="frow3" style="margin-top:12px"><div class="field"><label for="mn">${T("Ground", "Stade")}</label><input id="mn"></div>
+            <div class="field"><label for="ml">${T("Length (m)", "Longueur (m)")}</label><input id="ml" type="number" min="80" max="130"></div>
+            <div class="field"><label for="mw">${T("Width (m)", "Largeur (m)")}</label><input id="mw" type="number" min="40" max="95"></div></div>
+          <button class="btn btn-line btn-sm" id="manuel" type="button">${T("Use this pitch", "Utiliser ce terrain")}</button><p class="small muted" style="margin-top:8px">${T("Size unknown? Leave it empty: Ciprio will measure it on the video.", "Dimensions inconnues ? Laissez vide : Ciprio les mesurera sur la vidéo.")}</p></details></div>`;
+    let ville = null, terrains = [], choix = null, carte = null, points = [];
+    const pret = () => { $("chercher").disabled = !ville; };
+    const communes = async (q) => { if (q.length < 2) return []; try { const r = await fetch(`${GEO}?nom=${encodeURIComponent(q)}&fields=nom,code,codesPostaux,centre&boost=population&limit=6`); return r.ok ? r.json() : []; } catch { return []; } };
+    const prendreVille = (c, auto) => { ville = c; $("ville").value = `${c.nom} (${(c.codesPostaux || [""])[0]})`; $("villes").hidden = true; $("vh").textContent = auto ? T("Town guessed from the home team: change it if needed.", "Ville devinée d'après l'équipe qui reçoit : changez-la si besoin.") : ""; pret(); };
+    let tv = null;
+    $("ville").addEventListener("input", () => {
+      ville = null; pret(); clearTimeout(tv);
+      tv = setTimeout(async () => {
+        const res = await communes($("ville").value.trim());
+        $("villes").innerHTML = res.map((c, i) => `<li data-i="${i}">${esc(c.nom)} <span class="muted">${esc((c.codesPostaux || [""])[0])}</span></li>`).join("");
+        $("villes").hidden = !res.length;
+        $("villes").onclick = (e) => { const li = e.target.closest("li"); if (li) prendreVille(res[+li.dataset.i]); };
+      }, 250);
+    });
+    // la ville est souvent dans le nom de l'équipe qui reçoit (« JS Cugnaux » -> Cugnaux ; « Toulouse FC » -> Toulouse)
+    (async () => {
+      for (const w of dom.split(/[\s'-]+/).filter((x) => x.length >= 4).reverse()) {
+        const hit = (await communes(w)).find((c) => c.nom.toLowerCase() === w.toLowerCase());
+        if (hit) { if (!ville) prendreVille(hit, true); return; }
+      }
+    })();
+    async function chercher() {
+      $("chercher").disabled = true; $("chercher").textContent = T("Looking…", "Recherche…"); msg($("tm"), "");
+      const types = `(equip_type_name like "football" or equip_type_name like "mixte" or equip_type_name like "grands jeux")`;
+      const sn = $("snom").value.trim();
+      try {
+        const [a, b] = await Promise.all([
+          fetch(`${RES}?where=${encodeURIComponent(`new_code="${ville.code}" and ${types} and equip_long >= 90 and equip_larg >= 45`)}&limit=100`).then((r) => (r.ok ? r.json() : { results: [] })),
+          sn ? fetch(`${RES}?where=${encodeURIComponent(`search("${sn.replace(/"/g, "")}") and dep_code="${ville.code.slice(0, 2)}" and ${types}`)}&limit=20`).then((r) => (r.ok ? r.json() : { results: [] })) : { results: [] },
+        ]);
+        const vu = new Set();
+        terrains = [...b.results, ...a.results].filter((g) => g.equip_coordonnees && !vu.has(g.equip_numero) && vu.add(g.equip_numero)).map((g) => ({
+          id: g.equip_numero, nom: g.equip_nom, site: g.inst_nom, adresse: [g.inst_adresse, g.inst_cp, g.new_name].filter(Boolean).join(", "), ville: g.new_name,
+          sol: g.equip_sol || null, longueur: g.equip_long || null, largeur: g.equip_larg || null, eclairage: g.equip_eclair === "true",
+          mixte: /mixte/i.test(g.equip_type_name || ""), lat: g.equip_coordonnees.lat, lon: g.equip_coordonnees.lon, source: "recensement des équipements sportifs" }));
+        const mots = (dom + " " + sn).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").split(/[^a-z0-9]+/).filter((w) => w.length >= 4);
+        const rang = (g) => { const t = (g.nom + " " + g.site).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, ""); return (mots.some((w) => t.includes(w)) ? 100 : 0) + (/honneur|principal/.test(t) ? 10 : 0) + (/^stade|stade /.test(t) ? 5 : 0); };
+        terrains.sort((x, y) => rang(y) - rang(x) || (y.longueur || 0) - (x.longueur || 0));
+      } catch { terrains = []; msg($("tm"), T("The search didn't answer. Try again in a moment.", "La recherche n'a pas répondu. Réessayez dans un instant."), "err"); }
+      $("chercher").textContent = T("Find the pitches →", "Chercher les terrains →"); pret();
+      $("res").hidden = false; $("ok").hidden = true; choix = null;
+      $("liste").innerHTML = terrains.map((g, i) => `<button type="button" class="tr-g" data-i="${i}"><b>${esc(g.site || g.nom)}</b><span>${esc(g.nom)}${g.sol ? " · " + esc(g.sol) : ""}${g.mixte ? " · " + T("football / rugby", "foot / rugby") : ""}</span>${g.longueur ? `<span class="tr-d">${g.longueur} × ${g.largeur} m${g.mixte ? T(" (whole ground)", " (tout le terrain)") : ""}</span>` : ""}</button>`).join("")
+        || `<p class="small muted">${T("No 11-a-side pitch found here. Check the town, type the name of the ground, or use « My pitch isn't in the list ».", "Aucun terrain à 11 trouvé ici. Vérifiez la ville, tapez le nom du stade, ou « Mon terrain n'est pas dans la liste ».")}</p>`;
+      try {
+        const Lf = await chargerCarte();
+        if (!carte) { carte = Lf.map("carte"); Lf.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", { maxZoom: 20, attribution: "Imagery © Esri · Terrains : Recensement des équipements sportifs" }).addTo(carte); }
+        points.forEach((p) => p.remove());
+        points = terrains.map((g, i) => Lf.circleMarker([g.lat, g.lon], { radius: 9, color: "#fff", weight: 2, fillColor: "#0b0d0c", fillOpacity: 0.9 }).addTo(carte).bindTooltip(g.site || g.nom).on("click", () => choisir(i)));
+        setTimeout(() => carte.invalidateSize(), 0);
+        if (terrains.length) { carte.fitBounds(Lf.latLngBounds(terrains.map((g) => [g.lat, g.lon])), { padding: [30, 30], maxZoom: 17 }); choisir(0); }
+        else if (ville.centre) carte.setView([ville.centre.coordinates[1], ville.centre.coordinates[0]], 13);
+      } catch { $("carte").innerHTML = `<p class="small muted" style="padding:14px">${T("Map unavailable: choose in the list.", "Carte indisponible : choisissez dans la liste.")}</p>`; }
+    }
+    function choisir(i) {
+      choix = terrains[i];
+      view.querySelectorAll("#liste .tr-g").forEach((el) => el.classList.toggle("sel", +el.dataset.i === i));
+      points.forEach((p, j) => p.setStyle({ fillColor: j === i ? "#12a150" : "#0b0d0c", radius: j === i ? 12 : 9 }));
+      if (carte) carte.setView([choix.lat, choix.lon], 18);
+      $("ok").hidden = false; $("okn").textContent = choix.site || choix.nom; $("okd").textContent = "· " + terrainDims(choix);
+    }
+    async function garder(t) {
+      $("oui").disabled = $("manuel").disabled = true;
+      const { error } = await sb.from("matchs").update({ video: { ...V, terrain: { ...t, choisi_le: new Date().toISOString() }, stade: t.site || t.nom } }).eq("id", m.id);
+      $("oui").disabled = $("manuel").disabled = false;
+      if (error) return msg($("tm"), error.message, "err");
+      await charger();
+      // pointage à faire : on y va tout de suite ; sinon retour à la fiche du match
+      if (m.etat === "a_pointer") location.href = `/app/pointage?match=${m.id}`; else location.hash = `#/match/${m.id}`;
+    }
+    $("chercher").addEventListener("click", chercher);
+    $("liste").addEventListener("click", (e) => { const el = e.target.closest(".tr-g"); if (el) choisir(+el.dataset.i); });
+    $("oui").addEventListener("click", () => choix && garder(choix));
+    view.querySelectorAll("[data-vu]").forEach((b) => b.addEventListener("click", () => garder([...vus.values()][+b.dataset.vu])));
+    $("manuel").addEventListener("click", () => {
+      const n = $("mn").value.trim(), l = Number($("ml").value) || null, w = Number($("mw").value) || null;
+      if (!n) return msg($("tm"), T("Give the name of the ground.", "Indiquez le nom du stade."), "err");
+      if ((l || w) && !(l >= 80 && l <= 130 && w >= 40 && w <= 95)) return msg($("tm"), T("Length 80 to 130 m, width 40 to 95 m.", "Longueur de 80 à 130 m, largeur de 40 à 95 m."), "err");
+      garder({ id: null, site: n, nom: n, longueur: l, largeur: w, ville: ville ? ville.nom : null, source: "coach" });
     });
   }
 
@@ -1336,7 +1461,8 @@
     if (ms) return parametresView(ms[1]);
     const mp = h.match(/^\/plan\/(nouveau|[0-9a-f-]{36})$/);
     if (mp) return planView(mp[1]);
-    const mm = h.match(/^\/match\/([0-9a-f-]{36})(?:\/(suivi|plan|rapport|infos))?$/);
+    const mm = h.match(/^\/match\/([0-9a-f-]{36})(?:\/(suivi|plan|rapport|infos|terrain))?$/);
+    if (mm && mm[2] === "terrain") return terrainView(mm[1]);
     if (mm) return matchView(mm[1], mm[2] || "suivi");
     return accueilView();
   }

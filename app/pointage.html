@@ -589,7 +589,7 @@ svg .pt{cursor:pointer;stroke:var(--dark);stroke-width:.35}
     else { if (lineDone().length) offLine = []; else drawPairs(); drawClicked(); }   // avec des lignes cliquées, les droites déduites des repères ne servent plus
     drawLines();
     // terrain calculé par Ciprio (repères que le coach ne pouvait pas pointer) : lignes en pointillés orange
-    if (REVIEW && calcLines.length && Object.keys(calc).length) {
+    if (REVIEW && calcLines.length) {
       ctx.strokeStyle = "rgba(255,138,0,.9)"; ctx.lineWidth = 1.6; ctx.setLineDash([8, 6]);
       for (const ln of calcLines) { ctx.beginPath(); ln.forEach((q, j) => { const [u, v] = px(q); j ? ctx.lineTo(u, v) : ctx.moveTo(u, v); }); ctx.stroke(); }
       ctx.setLineDash([]);
@@ -700,10 +700,10 @@ svg .pt{cursor:pointer;stroke:var(--dark);stroke-width:.35}
   async function refreshCalc() {
     const ids = Object.keys(calc);
     const seq = ++calcSeq, name = list[idx];
-    status("busy", T("Ciprio is placing the markings you can't point…", "Ciprio place les repères que vous ne pouvez pas pointer…"));
+    attente(T("Ciprio is redrawing the pitch from your markings…", "Ciprio redessine le terrain à partir de vos repères…"), null);
     try {
       await flushSave();
-      const r = await (await fetch("/api/prevoir/" + name, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ids: ids.map(Number) }) })).json();
+      const r = await (await fetch("/api/prevoir/" + name, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ids: ids.map(Number), garder: true }) })).json();
       if (seq !== calcSeq || name !== list[idx]) return;
       if (r.error) { status("bad", r.error); return; }
       for (const k of ids) calc[k] = r.pts[k] || null;
@@ -722,6 +722,40 @@ svg .pt{cursor:pointer;stroke:var(--dark);stroke-width:.35}
     status("", T(`<b>${DK(k)}</b>: Ciprio will place it for you once all the markings are done (pointed or "can't point it"). Carry on with the others.`, `<b>${DK(k)}</b> : Ciprio le placera pour vous quand tous les repères seront traités (pointés ou « je ne peux pas »). Continuez avec les autres.`));
   }
   $("calcbtn").onclick = () => askCalc(sel);
+  let vivant = null;   // { k, p0, ancres, lignes, calc } : état au début du geste
+  function debutVivant(k) {
+    if (!REVIEW || !calcLines.length) { vivant = null; return; }
+    const ancres = Object.entries(pts).filter(([j, v]) => +j !== +k && +j < 33 && v && v[0] >= 0).map(([, v]) => px(v));
+    vivant = { k, p0: px(pts[k]), ancres, lignes: calcLines.map((l) => l.map((q) => q.slice())), calc: JSON.parse(JSON.stringify(calc)) };
+  }
+  function homographyP(src, dst, w) {
+    // homographie pondérée (même calcul que homography(), chaque point compte w fois)
+    const Ts = norm(src), Td = norm(dst);
+    const s_ = src.map((p) => tf(Ts, p)), d = dst.map((p) => tf(Td, p));
+    const M = Array.from({ length: 8 }, () => new Array(8).fill(0)), v = new Array(8).fill(0);
+    s_.forEach(([x, y], i) => { const [u, t] = d[i]; for (const [row, rhs] of [[[x, y, 1, 0, 0, 0, -u * x, -u * y], u], [[0, 0, 0, x, y, 1, -t * x, -t * y], t]]) for (let a = 0; a < 8; a++) { v[a] += w[i] * row[a] * rhs; for (let c = 0; c < 8; c++) M[a][c] += w[i] * row[a] * row[c]; } });
+    const h = solve(M, v); if (!h) return null;
+    const R = mul(inv3(Td), mul([[h[0], h[1], h[2]], [h[3], h[4], h[5]], [h[6], h[7], 1]], Ts)); const k = R[2][2]; return R.map((r) => r.map((x) => x / k));
+  }
+  function suivreVivant() {
+    if (!vivant || !pts[vivant.k]) return;
+    const p = px(pts[vivant.k]), W = cv.width, Hh = cv.height, p0 = vivant.p0;
+    // perspective qui emmène le point glissé sous la souris, garde les repères du coach en place, et reste proche du
+    // dessin de départ ailleurs (une grille de points « immobiles », légère, évite qu'une perspective tirée de 3-4
+    // points presque alignés fasse basculer tout le dessin) : les lignes restent droites et suivent le geste
+    const tout = vivant.lignes.flat().map((q) => [q[0] * W, q[1] * Hh]).concat(vivant.ancres, [p0]);
+    const xs = tout.map((q) => q[0]), ys = tout.map((q) => q[1]);
+    const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys), grille = [];
+    for (let a = 0; a <= 3; a++) for (let b = 0; b <= 3; b++) grille.push([x0 + (x1 - x0) * a / 3, y0 + (y1 - y0) * b / 3]);
+    const src = [p0, ...vivant.ancres, ...grille], dst = [p, ...vivant.ancres, ...grille];
+    const w = [40, ...vivant.ancres.map(() => 20), ...grille.map(() => 0.5)];
+    const M = homographyP(src, dst, w);
+    const ok = M && [p0, ...grille].every((q) => tf(M, q)[2] > 0);
+    const f = ok ? (q) => tf(M, q).slice(0, 2) : ([x, y]) => [x + p[0] - p0[0], y + p[1] - p0[1]];
+    const n = (q) => { const [u, v] = f([q[0] * W, q[1] * Hh]); return [u / W, v / Hh]; };
+    calcLines = vivant.lignes.map((l) => l.map(n));
+    for (const [j, v] of Object.entries(vivant.calc)) if (v && calc[j] !== undefined && +j !== +vivant.k) calc[j] = n(v);
+  }
   const nearCalc = (p) => { const r = cv.getBoundingClientRect(); let best = null; for (const [k, v] of Object.entries(calc)) { if (!v) continue; const d = Math.hypot((v[0] - p[0]) * r.width, (v[1] - p[1]) * r.height); if (d < 16 && (!best || d < best[0])) best = [d, +k]; } return best ? best[1] : null; };
 
   // ---------- terrain dessiné à partir des repères, puis recalage sur les lignes ----------
@@ -853,9 +887,9 @@ svg .pt{cursor:pointer;stroke:var(--dark);stroke-width:.35}
     const p = pos(e), lq = nearLinePt(p);
     if (lq) { drag = lq; selLine = lq.id; render(); hint(); return; }
     const k = nearPoint(p);
-    if (k !== null) { drag = k; sel = k; selLine = null; render(); hint(); return; }
+    if (k !== null) { drag = k; sel = k; selLine = null; debutVivant(k); render(); hint(); return; }
     const kc = nearCalc(p);
-    if (kc !== null) { pts[kc] = calc[kc]; delete calc[kc]; fromCalc = true; drag = kc; sel = kc; selLine = null; render(); hint(); return; }
+    if (kc !== null) { pts[kc] = calc[kc]; delete calc[kc]; fromCalc = true; drag = kc; sel = kc; selLine = null; debutVivant(kc); render(); hint(); return; }
     if (MINI[list[idx]] && !selLine && sel < 0) { status("", T("First choose, in the list, a line you can see.", "Choisissez d'abord, dans la liste, une ligne que vous voyez.")); return; }
     if (selLine) {
       // 2 points sur la ligne choisie ; au 2e, on passe à la ligne suivante
@@ -874,7 +908,7 @@ svg .pt{cursor:pointer;stroke:var(--dark);stroke-width:.35}
   });
   window.addEventListener("mousemove", (e) => {
     if (drag !== null && typeof drag === "object") { lines[drag.id][drag.i] = pos(e).map((v) => Math.min(1, Math.max(0, v))); fromPoints(true); render(); }
-    else if (drag !== null) { pts[drag] = pos(e).map((v) => Math.min(1, Math.max(0, v))); fromPoints(true); render(); }
+    else if (drag !== null) { pts[drag] = pos(e).map((v) => Math.min(1, Math.max(0, v))); suivreVivant(); fromPoints(true); render(); }
     else if (lineDrag) {
       const m = px(pos(e));
       const src = [...lineDrag.ctrl.map((c) => c[0]), lineDrag.q], dst = [...lineDrag.ctrl.map((c) => c[1]), m];
@@ -885,7 +919,7 @@ svg .pt{cursor:pointer;stroke:var(--dark);stroke-width:.35}
     }
   });
   window.addEventListener("mouseup", () => {
-    if (drag !== null) { drag = null; update(); if (REVIEW && Object.keys(calc).length) refreshCalc(); fromCalc = false; }
+    if (drag !== null) { const bouge = !!vivant; drag = null; vivant = null; update(); if (REVIEW && (bouge || Object.keys(calc).length)) refreshCalc(); fromCalc = false; }
     if (lineDrag) { lineDrag = null; manual = true; cv.classList.remove("grab"); save(); status("", T("<b>Line moved ✓</b> Do all the pink lines sit on the real lines? Then: next image.", "<b>Ligne déplacée ✓</b> Toutes les lignes roses sont sur les vraies ? Alors : image suivante.")); }
   });
   cv.addEventListener("contextmenu", (e) => {

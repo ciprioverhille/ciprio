@@ -93,19 +93,24 @@
   }
 
   // ---------- calculs du moteur : une tâche, le pont répond ----------
-  const DELAI = { recaler_lignes: 30e3, prevoir: 60e3, completer: 20 * 60e3 };
+  // délai compté à partir du moment où le pont PREND la tâche : « Terminer » envoie toutes les images d'un coup et le
+  // pont les traite l'une après l'autre (~3 s chacune) ; avant, les dernières de la file dépassaient 60 s, la page les
+  // croyait sans repère orange et ne montrait jamais leur tracé (fondateur, 29/11/2026 : « parfois le tracé en orange
+  // n'apparaît pas »). La file elle-même peut attendre jusqu'à FILE.
+  const DELAI = { recaler_lignes: 30e3, prevoir: 60e3, completer: 20 * 60e3 }, FILE = 10 * 60e3;
   async function calcul(type, demande) {
     const { data: t, error } = await sb.from("taches").insert({ match_id: MATCH, type, demande }).select("id").single();
     if (error) return json({ error: error.message }, 500);
     const t0 = Date.now();
-    let prevenu = false;
-    while (Date.now() - t0 < DELAI[type]) {
-      await new Promise((r) => setTimeout(r, 400));
+    let prevenu = false, pris = 0;
+    while (pris ? Date.now() - pris < DELAI[type] : Date.now() - t0 < FILE) {
+      await new Promise((r) => setTimeout(r, pris ? 400 : 800));
       const { data: r } = await sb.from("taches").select("etat,reponse,message").eq("id", t.id).maybeSingle();
       if (!r) continue;
+      if (r.etat === "en_cours" && !pris) pris = Date.now();
       if (r.etat === "fini") { etat(""); return json(r.reponse || {}); }
       if (r.etat === "erreur") { etat(""); return json({ error: r.message || "erreur" }, 500); }
-      if (r.etat === "en_attente" && !prevenu && Date.now() - t0 > 8e3) {
+      if (r.etat === "en_attente" && !prevenu && Date.now() - t0 > 45e3) {
         prevenu = true;
         etat(T("Ciprio's calculation isn't answering yet…", "Le calcul de Ciprio ne répond pas encore…"));
       }
