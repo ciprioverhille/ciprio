@@ -813,10 +813,17 @@
       else if (["video_recue", "preparation"].includes(m.etat)) action = `<div class="callout ${enPause(m) ? "pause" : "info"}" style="margin-top:18px"><p><b>${enPause(m) ? T("Paused.", "En pause.") : T("In progress.", "En cours.")}</b> <span data-msg="${m.id}">${esc(m.message || T("Ciprio is preparing the images to point.", "Ciprio prépare les images à pointer."))}</span> — <span ${pctAttr(m)}>${pct(m)}</span> %</p><p class="small muted">${T("You'll be asked to set up the pitch as soon as the images are ready.", "On vous demandera de régler le terrain dès que les images seront prêtes.")}</p></div>`;
       else if (m.etat === "termine") action =`<div class="callout" style="margin-top:18px"><p><b>${T("Analysis complete.", "Analyse terminée.")}</b> ${T("Open the report.", "Ouvrez le rapport.")}</p><a class="btn btn-ink btn-sm" href="#/match/${m.id}/rapport">${T("See the report →", "Voir le rapport →")}</a></div>`;
       else if (["pointage_fini", "calcul", "controle"].includes(m.etat)) action = `<div class="callout ${enPause(m) ? "pause" : "info"}" style="margin-top:18px"><p><b>${enPause(m) ? T("Paused.", "En pause.") : T("In progress.", "En cours.")}</b> <span data-msg="${m.id}">${esc(m.message || T("Ciprio is working on the whole match.", "Ciprio travaille sur tout le match."))}</span> — <span ${pctAttr(m)}>${pct(m)}</span> %</p><p class="small muted">${T("Pitch set up ✓ Nothing to do on your side.", "Terrain réglé ✓ Rien à faire de votre côté.")}</p>${nImg ? `<a class="btn btn-line btn-sm" href="/app/pointage?match=${m.id}">${T("See my markings", "Revoir mes repères")}</a>` : ""}</div>`;
-      corps = `<div class="grid g-main"><div class="co-card"><h2>${T("Analysis progress", "Avancement de l'analyse")}</h2>
+      // match venu du labo (fondateur 29/11/2026 : « on me propose pas le match, ni le stade, ni l'équipe que je coach ») :
+      // les deux équipes sont connues par la vidéo ; Ciprio demande laquelle est la vôtre
+      const V = m.video || {}, EQ = (V.equipes || []).filter(Boolean);
+      const camp = !m.adversaire && EQ.length ? `<div class="callout" style="margin-bottom:18px"><p><b>${T("Which team do you coach in this match?", "Quelle équipe coachez-vous dans ce match ?")}</b> ${esc((V.equipes || []).map((x) => x || "?").join(" – "))}${V.stade ? ` · ${T("ground", "terrain")} : ${esc(V.stade)}` : ""}</p>
+          <div class="co-actions" style="margin-top:10px">${(V.equipes || []).length === 2 && EQ.length === 2 ? V.equipes.map((x, k) => `<button class="btn btn-ink btn-sm" type="button" data-camp="${k}">${esc(x)}</button>`).join("") : ""}<a class="btn btn-line btn-sm" href="#/match/${m.id}/infos">${EQ.length === 2 ? T("Other", "Autre") : T("Fill in", "Compléter")}</a></div><p class="form-msg" id="mc"></p></div>` : "";
+      corps = `${camp}<div class="grid g-main"><div class="co-card"><h2>${T("Analysis progress", "Avancement de l'analyse")}</h2>
           <ol class="steps">${ETATS.map((e, j) => `<li class="${m.etat === "erreur" ? "" : j < i ? "on" : j === i ? "now" : ""}"><b>${j < i ? "✓" : j + 1}</b>${esc(T(e.en, e.fr))}</li>`).join("")}</ol>${action}</div>
         <div class="stack"><div class="co-card"><h2>${T("Match", "Match")}</h2><dl class="dl" style="margin-top:14px">
+          <dt>${T("Your team", "Votre équipe")}</dt><dd>${esc((m.video || {}).camp || (m.adversaire && D.equipe && D.equipe.nom) || "–")}</dd>
           <dt>${T("Opponent", "Adversaire")}</dt><dd>${esc(m.adversaire || "–")}</dd>
+          <dt>${T("Ground", "Stade")}</dt><dd>${esc((m.video || {}).stade || (m.domicile && D.equipe && D.equipe.stade) || "–")}</dd>
           <dt>${T("Competition", "Compétition")}</dt><dd>${esc(m.competition || "–")}</dd>
           <dt>${T("Date", "Date")}</dt><dd>${esc(fmtDate(m.date_match) || "–")}</dd>
           <dt>${T("Venue", "Lieu")}</dt><dd>${m.domicile == null ? "–" : m.domicile ? T("Home", "Domicile") : T("Away", "Extérieur")}</dd>
@@ -854,6 +861,13 @@
     view.innerHTML = `<a class="back" href="#/videos">← ${T("Videos", "Vidéos")}</a>
       <div class="co-head"><div><span class="label">${esc([fmtDate(m.date_match), m.competition].filter(Boolean).join(" · "))}</span><h1>${esc(m.titre)}${score(m) ? ` <span class="muted" style="font-weight:500">${esc(score(m))}</span>` : ""}</h1></div>${pillM(m)}</div>
       <nav class="tabs">${tabs.map(([k, t]) => `<a href="#/match/${m.id}/${k}"${k === onglet ? ' aria-current="page"' : ""}>${t}</a>`).join("")}</nav>${corps}`;
+    view.querySelectorAll("[data-camp]").forEach((b) => b.addEventListener("click", async () => {
+      const V = m.video || {}, k = Number(b.dataset.camp), adv = V.equipes[1 - k];
+      const { error } = await sb.from("matchs").update({ adversaire: adv, domicile: k === 0, titre: (L() === "fr" ? "Contre " : "vs ") + adv,
+        equipe_id: m.equipe_id || (D.equipe && D.equipe.id) || null, video: { ...V, camp: V.equipes[k] } }).eq("id", m.id);
+      if (error) return msg($("mc"), error.message, "err");
+      await charger(); matchView(id, "suivi");
+    }));
     if (onglet === "plan") $("savePlan").addEventListener("click", async () => {
       const p = D.plans.find((x) => x.id === $("plan").value);
       const plan = p ? { plan_id: p.id, nom: p.nom, systeme: p.systeme, consignes: p.consignes, individuelles: p.individuelles, composition: p.composition || [], positions: p.positions || [] } : {};
