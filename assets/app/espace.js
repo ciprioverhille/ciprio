@@ -412,6 +412,18 @@
   // joue […] tu es obligé de demander ») : sans terrain choisi, « Régler le terrain » ouvre le choix du terrain
   const aTerrain = (m) => !!((m.video || {}).terrain);
   const lienPointage = (m) => (aTerrain(m) ? `/app/pointage?match=${m.id}` : `#/match/${m.id}/terrain`);
+  // ce que le coach doit faire sur chaque match (fondateur, 30/11/2026 : « à vous, il y en a c'est pointer le terrain,
+  // il y en a c'est dire sur quel terrain on a joué, il y en a c'est dire quelle équipe ») : un match peut en avoir
+  // plusieurs. Terrain et équipe sont de simples informations : demandées à toutes les étapes, même match terminé.
+  const ACTIONS = [
+    { k: "reperes", nom: () => T("Markings to point", "Repères à pointer"), si: (m) => m.etat === "a_pointer", lien: (m) => lienPointage(m) },
+    { k: "terrain", nom: () => T("Pitch to fill in", "Terrain à compléter"), si: (m) => !aTerrain(m), lien: (m) => `#/match/${m.id}/terrain` },
+    { k: "equipe", nom: () => T("Team to fill in", "Équipe à indiquer"), si: (m) => !m.adversaire, lien: (m) => `#/match/${m.id}` },
+  ];
+  const aFaire = (m) => ACTIONS.filter((a) => a.si(m));
+  // parti d'une étiquette de l'onglet Vidéos : une fois l'information donnée, retour à la même liste filtrée
+  let retour = null;
+  const suiviLance = (m) => ["calcul", "controle", "termine"].includes(m.etat);
   const initiales = () => { const n = (D && D.profil.nom) || session.user.email; return n.split(/[\s@.]+/).filter(Boolean).slice(0, 2).map((x) => x[0].toUpperCase()).join(""); };
 
   // ---------------------------------------------------------------- états
@@ -499,13 +511,13 @@
   }, 15000);
 
   function menu(h) {
-    const aPointer = D.matchs.filter((x) => x.etat === "a_pointer").length;
+    const nAFaire = D.matchs.filter((x) => aFaire(x).length).length;
     const cur = (k) => (k === h || (k === "/videos" && (h.startsWith("/match/") || h.startsWith("/videos"))) || (k === "/plans" && h.startsWith("/plan/")) || (k === "/parametres" && h.startsWith("/parametres")) ? ' aria-current="page"' : "");
     $("side").innerHTML = `
       <a class="primary" href="#/nouveau"${cur("/nouveau")}>${T("+ New video", "+ Nouvelle vidéo")}</a>
       <a class="tuto" href="#/tuto"${cur("/tuto")}>${ICON.tuto}${T("How it works", "Comment ça marche")}</a>
       <a href="#/"${cur("/")}>${ICON.home}${T("Home", "Accueil")}</a>
-      <a href="#/videos"${cur("/videos")}>${ICON.video}${T("Videos", "Vidéos")}${aPointer ? `<span class="badge">${aPointer}</span>` : ""}</a>
+      <a href="#/videos"${cur("/videos")}>${ICON.video}${T("Videos", "Vidéos")}${nAFaire ? `<span class="badge">${nAFaire}</span>` : ""}</a>
       <a href="#/rapports"${cur("/rapports")}>${ICON.report}${T("Reports", "Rapports")}</a>
       <span class="grp">${T("Preparation", "Préparation")}</span>
       <a href="#/plans"${cur("/plans")}>${ICON.plan}${T("Game plans", "Plans de jeu")}</a>
@@ -600,15 +612,14 @@
           : `<div class="co-card empty">${ICON.report}<p><b style="color:var(--ink)">${T("No report yet", "Pas encore de rapport")}</b></p><p class="small">${T("Each analysed match gives a report: your game plan measured, team and player by player.", "Chaque match analysé donne un rapport : votre plan de jeu mesuré, pour l'équipe et joueur par joueur.")}</p><a class="btn btn-ink btn-sm" href="#/nouveau">${T("Send a video", "Envoyer une vidéo")}</a></div>`}
       </section>`;
 
-    // terrain exact pas encore choisi (fondateur 29/11 : « je ne vois rien ») : demandé dès l'accueil, un lien par match
-    const rangE = (x) => ETATS.findIndex((e) => e.k === x.etat);   // les plus avancés d'abord (leur suivi part bientôt)
-    const sansTerrain = M.filter((x) => !aTerrain(x) && !["termine", "erreur", "cree"].includes(x.etat)).sort((a, b) => rangE(b) - rangE(a));
-    const aFaireTerrain = sansTerrain.length ? `<div class="callout" style="margin-bottom:22px"><div><p><b>${T(`Choose the pitch of ${sansTerrain.length} match${sansTerrain.length > 1 ? "es" : ""}`, `Choisissez le terrain de ${sansTerrain.length} match${sansTerrain.length > 1 ? "s" : ""}`)}</b> ${T("Ciprio needs the exact pitch: its size changes the whole analysis.", "Ciprio a besoin du terrain exact : ses dimensions changent toute l'analyse.")}</p>
-        <div class="co-actions" style="margin-top:10px">${sansTerrain.map((x) => `<a class="btn btn-ink btn-sm" href="#/match/${x.id}/terrain">${esc(x.titre)}${x.competition ? ` <span style="opacity:.7">· ${esc(x.competition)}</span>` : ""}</a>`).join("")}</div></div></div>` : "";
-    view.innerHTML = `${stage}${aFaireTerrain}
+    // ce qui attend le coach, par action : chaque bouton ouvre la liste triée (onglet Vidéos)
+    const pourVous = M.filter((x) => aFaire(x).length);
+    const aFaireHtml = pourVous.length ? `<div class="callout" style="margin-bottom:22px"><div><p><b>${T(`To do on ${pourVous.length} match${pourVous.length > 1 ? "es" : ""}`, `À faire sur ${pourVous.length} match${pourVous.length > 1 ? "s" : ""}`)}</b></p>
+        <div class="co-actions" style="margin-top:10px">${ACTIONS.map((a) => [a, M.filter(a.si).length]).filter(([, n]) => n).map(([a, n]) => `<a class="btn btn-ink btn-sm" href="#/videos/pour_vous/${a.k}">${a.nom()} · ${n}</a>`).join("")}</div></div></div>` : "";
+    view.innerHTML = `${stage}${aFaireHtml}
       <div class="facts" style="margin-bottom:30px">
         <a href="#/videos/tous"><span class="k">${T("Videos", "Vidéos")}</span><b>${M.length}</b><small>${T("sent to Ciprio", "envoyées à Ciprio")}</small><span class="go">→</span></a>
-        <a href="#/videos/${aPointer.length ? "pour_vous" : "en_cours"}"><span class="k">${T("In progress", "En cours")}</span><b>${enCours.length + aPointer.length}</b><small>${aPointer.length ? T(`${aPointer.length} waiting for you`, `dont ${aPointer.length} pour vous`) : T("being analysed", "en analyse")}</small><span class="go">→</span></a>
+        <a href="#/videos/${aPointer.length ? "pour_vous/reperes" : "en_cours"}"><span class="k">${T("In progress", "En cours")}</span><b>${enCours.length + aPointer.length}</b><small>${aPointer.length ? T(`${aPointer.length} to point`, `dont ${aPointer.length} à pointer`) : T("being analysed", "en analyse")}</small><span class="go">→</span></a>
         <a href="#/rapports"><span class="k">${T("Reports", "Rapports")}</span><b>${finis.length}</b><small>${T("analyses completed", "analyses terminées")}</small><span class="go">→</span></a>
         <a href="#/equipe"><span class="k">${T("Squad", "Effectif")}</span><b>${actifs.length}</b><small>${indispo.length ? T(`${indispo.length} unavailable`, `dont ${indispo.length} indisponible(s)`) : T("active players", "joueurs actifs")}</small><span class="go">→</span></a>
       </div>
@@ -722,7 +733,7 @@
   }
 
   // ================================================================ VIDÉOS
-  let filtre = "tous", recherche = "";
+  let filtre = "tous", action = null, recherche = "";
   const VIG = {};                                   // vignette de chaque match : 1re image choisie par Ciprio (lien signé)
   async function vignettes(ids) {
     const manque = ids.filter((id) => !(id in VIG));
@@ -767,7 +778,8 @@
     return `<div class="vrow ${fini ? "fini" : err ? "err" : "encours"}" data-m="${m.id}" tabindex="0">
       <div class="vr-head">
         <span class="vr-thumb" data-v="${m.id}"><i>${fini ? "▶" : ""}</i></span>
-        <a class="vr-title" href="#/match/${m.id}"><b>${esc(m.titre)}</b><small>${esc([m.competition, lieu].filter(Boolean).join(" · ") || T("Match", "Match"))}</small></a>
+        <div class="vr-tt"><a class="vr-title" href="#/match/${m.id}"><b>${esc(m.titre)}</b><small>${esc([m.competition, lieu].filter(Boolean).join(" · ") || T("Match", "Match"))}</small></a>
+          ${aFaire(m).length ? `<span class="vr-todo">${aFaire(m).map((a) => `<a class="todo todo-${a.k}" data-todo="${a.k}" href="${a.lien(m)}">${a.nom()}</a>`).join("")}</span>` : ""}</div>
         <span class="vr-date"><b>${d.getDate()}</b>${esc(fmtDate(d, { month: "short", year: "numeric" }).replace(".", ""))}</span>
         <span class="vr-score">${score(m) ? `${esc(score(m))}${r ? `<i class="res res-${r}">${r}</i>` : ""}` : "—"}</span>
         <span class="vr-plan">${p.nom ? `<b>${esc(p.nom)}</b><small>${esc(p.systeme || "")}</small>` : `<small>${T("No plan", "Pas de plan")}</small>`}</span>
@@ -780,9 +792,9 @@
       </div></div>
     </div>`;
   }
-  function videosView(f) {
-    if (f) filtre = f;
-    const F = { tous: () => true, pour_vous: (m) => m.etat === "a_pointer", en_cours: (m) => EN_COURS.includes(m.etat) && m.etat !== "a_pointer" || m.etat === "cree", termines: (m) => m.etat === "termine", erreur: (m) => m.etat === "erreur" };
+  function videosView(f, act) {
+    if (f) { filtre = f; action = act || null; }
+    const F = { tous: () => true, pour_vous: (m) => aFaire(m).length > 0, en_cours: (m) => EN_COURS.includes(m.etat) && m.etat !== "a_pointer" || m.etat === "cree", termines: (m) => m.etat === "termine", erreur: (m) => m.etat === "erreur" };
     const noms = { tous: T("All", "Toutes"), pour_vous: T("Your turn", "À vous"), en_cours: T("In progress", "En cours"), termines: T("Done", "Terminées"), erreur: T("Problem", "Problème") };
     const cams = new Map();
     const fermer = (row) => { const s = cams.get(row); if (s) { s(); cams.delete(row); } };
@@ -795,7 +807,9 @@
     const draw = () => {
       cams.forEach((s) => s()); cams.clear();
       const q = recherche.toLowerCase();
-      const L2 = D.matchs.filter(F[filtre]).filter((m) => !q || [m.titre, m.adversaire, m.competition].join(" ").toLowerCase().includes(q));
+      const base = D.matchs.filter(F[filtre]), choisie = ACTIONS.find((a) => a.k === action);
+      $("actions").innerHTML = `<span class="flabel">${T("To do", "À faire")}</span>` + ACTIONS.map((a) => `<button type="button" class="todo todo-${a.k}" data-a="${a.k}" aria-pressed="${a === choisie}">${a.nom()}<span class="c">${base.filter(a.si).length}</span></button>`).join("");
+      const L2 = base.filter((m) => !choisie || choisie.si(m)).filter((m) => !q || [m.titre, m.adversaire, m.competition].join(" ").toLowerCase().includes(q));
       $("liste").innerHTML = L2.length ? `<div class="vlist"><div class="vl-h"><span></span><span>${T("Match", "Match")}</span><span>${T("Date", "Date")}</span><span>${T("Score", "Score")}</span><span>${T("Game plan", "Plan de jeu")}</span><span>${T("Status", "État")}</span><span></span></div>${L2.map(vrow).join("")}</div>`
         : (D.matchs.length ? `<div class="co-card empty"><p>${T("No video matches this filter.", "Aucune vidéo pour ce filtre.")}</p></div>`
         : vide(ICON.video, T("No video yet", "Aucune vidéo pour l'instant"), T("Send your first match: Ciprio takes care of the rest.", "Envoyez votre premier match : Ciprio s'occupe du reste."), `<a class="btn btn-ink btn-sm" href="#/nouveau">${T("+ New video", "+ Nouvelle vidéo")}</a>`));
@@ -817,8 +831,14 @@
         <div class="seg" role="group">${Object.keys(F).map((k) => `<button type="button" data-f="${k}">${noms[k]}<span class="c">${D.matchs.filter(F[k]).length}</span></button>`).join("")}</div>
         <label class="search">${ICON.search}<input id="q" type="search" placeholder="${T("Search a match", "Chercher un match")}" value="${esc(recherche)}"></label>
       </div>
+      <div class="todo-bar" id="actions" role="group" aria-label="${T("To do", "À faire")}"></div>
       <div id="liste"></div>`;
-    view.querySelectorAll(".seg button").forEach((b) => b.addEventListener("click", () => { filtre = b.dataset.f; draw(); }));
+    // le choix est gardé dans l'adresse : la mise à jour automatique et le bouton Retour retombent sur la même liste
+    const adresse = () => `#/videos/${filtre}${action ? "/" + action : ""}`;
+    const choisirListe = () => { history.replaceState(null, "", adresse()); draw(); };
+    view.querySelectorAll(".seg button").forEach((b) => b.addEventListener("click", () => { filtre = b.dataset.f; action = null; choisirListe(); }));
+    $("actions").addEventListener("click", (e) => { const b = e.target.closest("[data-a]"); if (b) { action = action === b.dataset.a ? null : b.dataset.a; choisirListe(); } });
+    $("liste").addEventListener("click", (e) => { const a = e.target.closest("[data-todo]"); retour = a && a.dataset.todo !== "reperes" ? adresse() : null; });
     $("q").addEventListener("input", (e) => { recherche = e.target.value; draw(); });
     draw();
   }
@@ -845,14 +865,14 @@
       const camp = !m.adversaire && EQ.length ? `<div class="callout" style="margin-bottom:18px"><p><b>${T("Which team do you coach in this match?", "Quelle équipe coachez-vous dans ce match ?")}</b> ${esc((V.equipes || []).map((x) => x || "?").join(" – "))}${V.stade ? ` · ${T("ground", "terrain")} : ${esc(V.stade)}` : ""}</p>
           <div class="co-actions" style="margin-top:10px">${(V.equipes || []).length === 2 && EQ.length === 2 ? V.equipes.map((x, k) => `<button class="btn btn-ink btn-sm" type="button" data-camp="${k}">${esc(x)}</button>`).join("") : ""}<a class="btn btn-line btn-sm" href="#/match/${m.id}/infos">${EQ.length === 2 ? T("Other", "Autre") : T("Fill in", "Compléter")}</a></div><p class="form-msg" id="mc"></p></div>` : "";
       const VT = V.terrain;
-      const terrain = !VT && !["termine", "erreur"].includes(m.etat) ? `<div class="callout" style="margin-bottom:18px"><p><b>${T("Which pitch did you play on?", "Sur quel terrain avez-vous joué ?")}</b> ${T("Ciprio needs the exact pitch: its size changes the whole analysis. Once per ground.", "Ciprio a besoin du terrain exact : ses dimensions changent toute l'analyse. Une seule fois par terrain.")}</p>
+      const terrain = !VT ? `<div class="callout" style="margin-bottom:18px"><p><b>${T("Which pitch did you play on?", "Sur quel terrain avez-vous joué ?")}</b> ${suiviLance(m) ? T("This only adds the information: nothing is run again.", "Cela ajoute seulement l'information : rien n'est relancé.") : T("Ciprio needs the exact pitch: its size changes the whole analysis.", "Ciprio a besoin du terrain exact : ses dimensions changent toute l'analyse.")}</p>
           <a class="btn btn-ink btn-sm" href="#/match/${m.id}/terrain">${T("Choose the pitch →", "Choisir le terrain →")}</a></div>` : "";
       corps = `${camp}${terrain}<div class="grid g-main"><div class="co-card"><h2>${T("Analysis progress", "Avancement de l'analyse")}</h2>
           <ol class="steps">${ETATS.map((e, j) => `<li class="${m.etat === "erreur" ? "" : j < i ? "on" : j === i ? "now" : ""}"><b>${j < i ? "✓" : j + 1}</b>${esc(T(e.en, e.fr))}</li>`).join("")}</ol>${action}</div>
         <div class="stack"><div class="co-card"><h2>${T("Match", "Match")}</h2><dl class="dl" style="margin-top:14px">
           <dt>${T("Your team", "Votre équipe")}</dt><dd>${esc((m.video || {}).camp || (m.adversaire && D.equipe && D.equipe.nom) || "–")}</dd>
           <dt>${T("Opponent", "Adversaire")}</dt><dd>${esc(m.adversaire || "–")}</dd>
-          <dt>${T("Ground", "Stade")}</dt><dd>${(m.video || {}).terrain ? `${esc(terrainNom(m.video.terrain))}<br><span class="small muted">${esc(terrainDims(m.video.terrain))}</span> · <a href="#/match/${m.id}/terrain">${T("change", "changer")}</a>` : `${esc((m.video || {}).stade || (m.domicile && D.equipe && D.equipe.stade) || "–")}${!["termine", "erreur"].includes(m.etat) ? ` · <a href="#/match/${m.id}/terrain">${T("choose the exact pitch", "choisir le terrain exact")}</a>` : ""}`}</dd>
+          <dt>${T("Ground", "Stade")}</dt><dd>${(m.video || {}).terrain ? `${esc(terrainNom(m.video.terrain))}<br><span class="small muted">${esc(terrainDims(m.video.terrain))}</span> · <a href="#/match/${m.id}/terrain">${T("change", "changer")}</a>` : `${esc((m.video || {}).stade || (m.domicile && D.equipe && D.equipe.stade) || "–")} · <a href="#/match/${m.id}/terrain">${T("choose the exact pitch", "choisir le terrain exact")}</a>`}</dd>
           <dt>${T("Competition", "Compétition")}</dt><dd>${esc(m.competition || "–")}</dd>
           <dt>${T("Date", "Date")}</dt><dd>${esc(fmtDate(m.date_match) || "–")}</dd>
           <dt>${T("Venue", "Lieu")}</dt><dd>${m.domicile == null ? "–" : m.domicile ? T("Home", "Domicile") : T("Away", "Extérieur")}</dd>
@@ -895,7 +915,8 @@
       const { error } = await sb.from("matchs").update({ adversaire: adv, domicile: k === 0, titre: (L() === "fr" ? "Contre " : "vs ") + adv,
         equipe_id: m.equipe_id || (D.equipe && D.equipe.id) || null, video: { ...V, camp: V.equipes[k] } }).eq("id", m.id);
       if (error) return msg($("mc"), error.message, "err");
-      await charger(); matchView(id, "suivi");
+      await charger();
+      if (retour) location.hash = retour; else matchView(id, "suivi");
     }));
     if (onglet === "plan") $("savePlan").addEventListener("click", async () => {
       const p = D.plans.find((x) => x.id === $("plan").value);
@@ -936,9 +957,10 @@
     // terrains déjà choisis pour vos autres matchs : un clic
     const vus = new Map();
     for (const x of D.matchs) { const t = (x.video || {}).terrain; if (t && !vus.has(t.id || t.site)) vus.set(t.id || t.site, t); }
-    view.innerHTML = `<a class="back" href="#/match/${m.id}">← ${esc(m.titre)}</a>
+    view.innerHTML = `<a class="back" href="${retour || `#/match/${m.id}`}">← ${retour ? T("Videos", "Vidéos") : esc(m.titre)}</a>
       <div class="co-head"><div><span class="label">${T("Your pitch", "Votre terrain")}</span><h1>${T("Which pitch did you play on?", "Sur quel terrain avez-vous joué ?")}</h1>
         <p>${esc(EQ.filter(Boolean).join(" – ") || m.titre)}. ${T("Ciprio needs the exact pitch: amateur pitches don't all have the same size, and the whole analysis depends on it.", "Ciprio a besoin du terrain exact : les terrains amateurs n'ont pas tous la même taille, et toute l'analyse en dépend.")}</p></div></div>
+      ${suiviLance(m) ? `<div class="callout info" style="margin-bottom:18px"><p>${T("The tracking of this match has already started or is finished. Your choice is saved, but nothing is run again and your markings don't change.", "Le suivi de ce match est déjà lancé ou terminé. Votre choix est enregistré, mais rien n'est relancé et vos repères ne changent pas.")}</p></div>` : ""}
       ${V.terrain ? `<div class="callout info" style="margin-bottom:18px"><p>${T("Chosen", "Choisi")} : <b>${esc(terrainNom(V.terrain))}</b> · ${esc(terrainDims(V.terrain))}</p></div>` : ""}
       ${vus.size ? `<div class="co-card" style="margin-bottom:18px"><h2>${T("Your grounds", "Vos terrains")}</h2><div class="tr-list" style="margin-top:12px">${[...vus.values()].map((t, i) => `<button type="button" class="tr-g" data-vu="${i}"><b>${esc(t.site || t.nom)}</b><span>${esc(terrainDims(t))}</span></button>`).join("")}</div></div>` : ""}
       <div class="co-card"><h2>${T("Find the pitch", "Trouver le terrain")}</h2>
@@ -952,7 +974,7 @@
           <div class="frow3" style="margin-top:12px"><div class="field"><label for="mn">${T("Ground", "Stade")}</label><input id="mn"></div>
             <div class="field"><label for="ml">${T("Length (m)", "Longueur (m)")}</label><input id="ml" type="number" min="80" max="130"></div>
             <div class="field"><label for="mw">${T("Width (m)", "Largeur (m)")}</label><input id="mw" type="number" min="40" max="95"></div></div>
-          <button class="btn btn-line btn-sm" id="manuel" type="button">${T("Use this pitch", "Utiliser ce terrain")}</button><p class="small muted" style="margin-top:8px">${T("Size unknown? Leave it empty: Ciprio will measure it on the video.", "Dimensions inconnues ? Laissez vide : Ciprio les mesurera sur la vidéo.")}</p></details></div>`;
+          <button class="btn btn-line btn-sm" id="manuel" type="button">${T("Use this pitch", "Utiliser ce terrain")}</button><p class="small muted" style="margin-top:8px">${suiviLance(m) ? T("Size unknown? Leave it empty.", "Dimensions inconnues ? Laissez vide.") : T("Size unknown? Leave it empty: Ciprio will measure it on the video.", "Dimensions inconnues ? Laissez vide : Ciprio les mesurera sur la vidéo.")}</p></details></div>`;
     let ville = null, terrains = [], choix = null, carte = null, points = [];
     const pret = () => { $("chercher").disabled = !ville; };
     const communes = async (q) => { if (q.length < 2) return []; try { const r = await fetch(`${GEO}?nom=${encodeURIComponent(q)}&fields=nom,code,codesPostaux,centre&boost=population&limit=6`); return r.ok ? r.json() : []; } catch { return []; } };
@@ -1019,8 +1041,9 @@
       $("oui").disabled = $("manuel").disabled = false;
       if (error) return msg($("tm"), error.message, "err");
       await charger();
-      // pointage à faire : on y va tout de suite ; sinon retour à la fiche du match
-      if (m.etat === "a_pointer") location.href = `/app/pointage?match=${m.id}`; else location.hash = `#/match/${m.id}`;
+      // venu d'une étiquette : retour à la liste ; sinon pointage à faire : on y va ; sinon retour à la fiche du match
+      if (retour) location.hash = retour;
+      else if (m.etat === "a_pointer") location.href = `/app/pointage?match=${m.id}`; else location.hash = `#/match/${m.id}`;
     }
     $("chercher").addEventListener("click", chercher);
     $("liste").addEventListener("click", (e) => { const el = e.target.closest(".tr-g"); if (el) choisir(+el.dataset.i); });
@@ -1472,8 +1495,9 @@
     garderDefilement = false;
     poserEtiquette(h);
     if (h === "/nouveau") return nouveauView();
-    const mv = h.match(/^\/videos(?:\/(tous|pour_vous|en_cours|termines|erreur))?$/);
-    if (mv) return videosView(mv[1]);
+    if (!h.startsWith("/match/")) retour = null;
+    const mv = h.match(/^\/videos(?:\/(tous|pour_vous|en_cours|termines|erreur)(?:\/(reperes|terrain|equipe))?)?$/);
+    if (mv) return videosView(mv[1], mv[2]);
     if (h === "/tuto") return tutoView();
     if (h === "/rapports") return rapportsView();
     if (h === "/plans") return plansView();

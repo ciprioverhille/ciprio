@@ -1046,3 +1046,18 @@ textarea.prompt:focus{outline:0;border-color:var(--ink);box-shadow:0 0 0 3px rgb
 .tr-ok{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-top:14px;padding:12px 14px;border-radius:10px;background:#f3fbf6;border:1px solid #bfe5cf}
 .tr-main summary{cursor:pointer;color:var(--muted)}
 @media (max-width:760px){.tr-res{grid-template-columns:1fr}.tr-map{height:300px}}
+
+/* ce que le coach doit faire, par action : étiquettes sur chaque vidéo et filtre au-dessus de la liste */
+.vr-tt{display:grid;gap:8px;min-width:0}
+.vr-todo,.todo-bar{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.todo-bar{margin:-4px 0 16px;gap:8px}
+.todo-bar .flabel{margin-right:4px}
+.todo{display:inline-flex;align-items:center;gap:7px;font:500 .76rem/1 var(--f-sans);padding:5px 8px;border-radius:5px;border:1px solid var(--tb);text-decoration:none;white-space:nowrap;background:var(--tf);color:var(--tc)}
+.todo-reperes{--tf:#ecf8f1;--tc:#0b6b36;--tb:#b5dfc6}
+.todo-terrain{--tf:#fff6e0;--tc:#7a4d00;--tb:#efd59a}
+.todo-equipe{--tf:#eaf2fd;--tc:#1d4f91;--tb:#bcd3f0}
+button.todo{height:32px;padding:0 11px;font-size:.82rem;cursor:pointer}
+a.todo:hover,button.todo:hover{border-color:var(--tc)}
+.todo .c{font-family:var(--f-mono);font-size:.72rem}
+button.todo[aria-pressed="true"]{background:var(--tc);border-color:var(--tc);color:#fff}
+.vrow:has(.vr-todo) .vr-head{padding-top:12px;padding-bottom:12px}
