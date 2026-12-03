@@ -988,7 +988,90 @@
         </ol>
         <p class="small muted" style="margin-top:12px">${T("Ciprio never asks for your Veo password. Ciprio will let you know on this match's page when the video has been fetched.", "Ciprio ne vous demande jamais votre mot de passe Veo. Ciprio vous prévient sur la page du match quand la vidéo est récupérée.")}</p>
         <div class="co-actions" style="margin-top:16px"><a class="btn btn-ink" href="${esc(lien)}" target="_blank" rel="noopener noreferrer">${T("Open my match on Veo ↗", "Ouvrir mon match sur Veo ↗")}</a><a class="btn btn-line" href="#/match/${m.id}/terrain">${T("Next: choose the ground →", "Ensuite : choisir le stade →")}</a></div>
-      </div>`;
+      </div>${estFondateur() ? panoramaBloc(m) : ""}`;
+    if (estFondateur()) brancherCollage(m);
+  }
+
+  // ---------------------------------------------------------------- PANORAMA VEO : ESSAI (fondateur, 03/12/2026)
+  // Favori à glisser dans la barre de Chrome : sur la page du match Veo (connecté, mode interactif, vue panorama), il
+  // prend l'adresse de la vidéo panorama et l'envoie à Ciprio (fenêtre Ciprio + postMessage ; copiée aussi dans le
+  // presse-papiers, à coller ici en secours). Base : rpc recevoir_panorama -> matchs.video.panorama_url /
+  // panorama_recu_le / veo_page, état « video_recue ». L'adresse signée est une clé : jamais affichée ni journalisée.
+  // Réservé au fondateur (rpc limitée à is_admin) : rien n'est proposé aux coachs sans accord avec Veo.
+  const FONDATEUR = "verhille.ciprio@gmail.com";
+  const estFondateur = () => !!(session && session.user && (session.user.email || "").toLowerCase() === FONDATEUR);
+  const VEO_ORIGINE = /^https:\/\/([a-z0-9-]+\.)*veo\.co$/i;
+  const panoramaOk = (u) => typeof u === "string" && /^https:\/\/c\.veocdn\.com\//.test(u) && u.includes("/panorama/") && u.length < 4000;
+  function favoriCode(id) {
+    const O = location.origin, A = location.origin + location.pathname;
+    const code = `(function(){var M=${JSON.stringify(id)},O=${JSON.stringify(O)},A=${JSON.stringify(A)};`
+      + `if(!/(^|\\.)veo\\.co$/.test(location.hostname)){alert("Ciprio : ouvrez d'abord votre match sur Veo, puis recliquez sur ce favori.");return;}`
+      + `var v=[].slice.call(document.querySelectorAll("video")).map(function(x){return x.currentSrc||x.src||""}).filter(function(s){return s.indexOf("/panorama/")>=0})[0];`
+      + `if(!v){alert("Ciprio : ouvrez le mode interactif, puis la vue panorama, et recliquez sur ce favori.");return;}`
+      + `v=v.split("#")[0];try{navigator.clipboard.writeText(v)}catch(e){}`
+      + `var w=window.open(A+"#/match/"+M+"/panorama","ciprio-panorama");`
+      + `if(!w){alert("Ciprio : autorisez l'ouverture de la fenêtre Ciprio, puis recliquez.");return;}`
+      + `var n=0,t=setInterval(function(){if(++n>240||w.closed){clearInterval(t);return;}try{w.postMessage({type:"ciprio-panorama",match:M,url:v,page:location.href},O)}catch(e){}},500);`
+      + `window.addEventListener("message",function(e){if(e.origin===O&&e.data&&e.data.type==="ciprio-recu"&&e.data.match===M){clearInterval(t);}});})();`;
+    return "javascript:" + encodeURIComponent(code);
+  }
+  function panoramaBloc(m) {
+    const V = m.video || {};
+    return `<div class="co-card" style="max-width:760px;margin-top:18px">
+        <div class="card-h"><div><span class="label">${T("Trial · founder only", "Essai · fondateur seulement")}</span><h2>${T("Send the panorama to Ciprio", "Envoyer le panorama à Ciprio")}</h2></div></div>
+        ${V.panorama_recu_le ? `<div class="callout" style="margin-top:10px"><p><b>${T("Panorama received", "Panorama reçu")}</b> ${T("on", "le")} ${esc(new Date(V.panorama_recu_le).toLocaleString(L() === "fr" ? "fr-FR" : "en-GB"))}. ${T("Ciprio downloads it.", "Ciprio le télécharge.")}</p></div>` : ""}
+        <ol class="steps">
+          <li><b>1</b>${T("Drag this button into Chrome's bookmarks bar (once per match):", "Glissez ce bouton dans la barre de favoris de Chrome (une fois par match) :")} <a class="btn btn-line btn-sm" href="${favoriCode(m.id)}" onclick="return false" title="${T("Drag me to the bookmarks bar", "Glissez-moi dans la barre de favoris")}">Ciprio · ${esc(m.titre)}</a></li>
+          <li><b>2</b>${T("On Veo, signed in: open the match, then interactive mode, then the panorama view.", "Sur Veo, connecté : ouvrez le match, puis le mode interactif, puis la vue panorama.")}</li>
+          <li><b>3</b>${T("Click the Ciprio bookmark: a Ciprio window opens and confirms.", "Cliquez sur le favori Ciprio : une fenêtre Ciprio s'ouvre et confirme.")}</li>
+        </ol>
+        <details style="margin-top:12px"><summary class="small">${T("The window didn't confirm? Paste the address here", "La fenêtre n'a rien confirmé ? Collez l'adresse ici")}</summary>
+          <p class="small muted" style="margin:8px 0">${T("The bookmark also copied the panorama's address. Paste it below (it stays hidden).", "Le favori a aussi copié l'adresse du panorama. Collez-la ci-dessous (elle reste masquée).")}</p>
+          <div class="frow"><div class="field"><input id="panoColle" type="password" autocomplete="off" spellcheck="false" placeholder="https://c.veocdn.com/…/panorama/…"></div>
+          <div class="field"><button class="btn btn-ink btn-sm" id="panoEnvoi" type="button">${T("Send", "Envoyer")}</button></div></div></details>
+        <p class="form-msg" id="panoMsg" role="status"></p>
+        <p class="small muted" style="margin-top:8px">${T("Trial on your own matches only: nothing is offered to coaches without an agreement with Veo.", "Essai sur vos propres matchs seulement : rien n'est proposé aux coachs sans accord avec Veo.")}</p></div>`;
+  }
+  const pageVeo = (p) => { try { return p && VEO_ORIGINE.test(new URL(p).origin) ? p : null; } catch { return null; } };
+  async function envoyerPanorama(id, url, page) {
+    if (!panoramaOk(url)) return { ok: false, err: T("This isn't the address of a Veo panorama.", "Ce n'est pas l'adresse d'un panorama Veo.") };
+    const { data, error } = await sb.rpc("recevoir_panorama", { p_match: id, p_url: url.split("#")[0], p_page: pageVeo(page) });
+    if (error) return { ok: false, err: error.message };
+    await charger();
+    return { ok: true, etat: data };
+  }
+  function brancherCollage(m) {
+    const b = $("panoEnvoi");
+    if (b) b.addEventListener("click", async () => {
+      const u = $("panoColle").value.trim();
+      msg($("panoMsg"), T("Sending…", "Envoi…"));
+      const r = await envoyerPanorama(m.id, u, null);
+      $("panoColle").value = "";
+      if (r.ok) veoView(m.id); else msg($("panoMsg"), r.err, "err");
+    });
+  }
+  // fenêtre ouverte par le favori : reçoit l'adresse (une seule fois par match et par fenêtre)
+  const panoRecus = {};
+  window.addEventListener("message", async (e) => {
+    const d = e.data;
+    if (!VEO_ORIGINE.test(e.origin) || !d || d.type !== "ciprio-panorama" || typeof d.match !== "string") return;
+    const mm = location.hash.match(/^#\/match\/([0-9a-f-]{36})\/panorama$/);
+    if (!mm || mm[1] !== d.match || !estFondateur() || !D || !D.matchs) return;
+    try { e.source.postMessage({ type: "ciprio-recu", match: d.match }, e.origin); } catch {}
+    if (panoRecus[d.match]) return;
+    panoRecus[d.match] = { attente: 1 };
+    panoRecus[d.match] = await envoyerPanorama(d.match, d.url, d.page);
+    if (location.hash === "#/match/" + d.match + "/panorama") panoramaView(d.match, panoRecus[d.match]);
+  });
+  function panoramaView(id, r) {
+    const m = D.matchs.find((x) => x.id === id);
+    const corps = !estFondateur() ? `<p>${T("Trial reserved for the founder.", "Essai réservé au fondateur.")}</p>`
+      : !r || r.attente ? `<p>${T("Waiting for the Ciprio bookmark… Leave this window open.", "En attente du favori Ciprio… Laissez cette fenêtre ouverte.")}</p>`
+      : r.ok ? `<div class="callout"><p><b>${T("Panorama received, Ciprio downloads it.", "Panorama reçu, Ciprio le télécharge.")}</b> ${T("You can close this window.", "Vous pouvez fermer cette fenêtre.")}</p></div>`
+      : `<div class="callout err"><p><b>${T("Not received.", "Pas reçu.")}</b> ${esc(r.err)}</p></div>`;
+    view.innerHTML = `<a class="back" href="#/match/${id}">← ${esc(m ? m.titre : T("Match", "Match"))}</a>
+      <div class="co-head"><div><span class="label">${T("Trial · Veo panorama", "Essai · panorama Veo")}</span><h1>${T("Panorama for Ciprio", "Panorama pour Ciprio")}</h1></div></div>
+      <div class="co-card" style="max-width:760px">${corps}</div>`;
   }
 
   async function terrainView(id) {
@@ -1549,9 +1632,10 @@
     if (ms) return parametresView(ms[1]);
     const mp = h.match(/^\/plan\/(nouveau|[0-9a-f-]{36})$/);
     if (mp) return planView(mp[1]);
-    const mm = h.match(/^\/match\/([0-9a-f-]{36})(?:\/(suivi|plan|rapport|infos|terrain|veo))?$/);
+    const mm = h.match(/^\/match\/([0-9a-f-]{36})(?:\/(suivi|plan|rapport|infos|terrain|veo|panorama))?$/);
     if (mm && mm[2] === "terrain") return terrainView(mm[1]);
     if (mm && mm[2] === "veo") return veoView(mm[1]);
+    if (mm && mm[2] === "panorama") return panoramaView(mm[1], panoRecus[mm[1]] || null);
     if (mm) return matchView(mm[1], mm[2] || "suivi");
     return accueilView();
   }
