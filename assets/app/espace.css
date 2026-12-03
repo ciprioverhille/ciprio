@@ -1061,3 +1061,43 @@ a.todo:hover,button.todo:hover{border-color:var(--tc)}
 .todo .c{font-family:var(--f-mono);font-size:.72rem}
 button.todo[aria-pressed="true"]{background:var(--tc);border-color:var(--tc);color:#fff}
 .vrow:has(.vr-todo) .vr-head{padding-top:12px;padding-bottom:12px}
+
+/* ---------------------------------------------------------------- favori panorama Veo : démonstrations (essai fondateur) */
+.fav-row{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin:12px 0 16px}
+.fav-tuto .tu-steps{grid-template-columns:repeat(5,minmax(0,1fr))}
+.tf .tf-fav{display:flex;align-items:center;gap:10px;height:24px;padding:0 10px;border-bottom:1px solid #e2e5e3;background:#fafbfa;position:relative;font-size:.92em}
+.tf .tf-dim{color:#9aa19d;font-family:var(--f-mono);font-size:.82em;letter-spacing:.05em;text-transform:uppercase}
+.tf .tf-bk{min-width:150px;padding:2px 8px;border-radius:4px;color:var(--ink);opacity:0;transition:opacity .25s}
+.tf .tf-bk.on{opacity:1;background:#eef0ef}
+.tf .tf-menu{position:absolute;left:84px;top:22px;display:none;flex-direction:column;min-width:140px;background:#fff;border:1px solid #d6dad7;border-radius:6px;box-shadow:0 12px 24px -12px rgba(12,16,14,.4);padding:4px;z-index:7}
+.tf .tf-menu.on{display:flex}
+.tf .tf-menu i,.tf .tf-menu b{font-style:normal;font-weight:400;padding:5px 9px;border-radius:4px}
+.tf .tf-menu b{color:#c0392b}
+.tf .tf-body{position:relative;height:calc(100% - 50px);padding:14px 16px;overflow:hidden}
+.tf .tf-body>.tw-page.on{height:100%}
+.tf .tf-p{margin:10px 0 6px;color:var(--ink-2)}
+.tf .tf-line{background:#fff;color:var(--ink);border:1px solid var(--ink)}
+.tf .tf-veo{display:grid;gap:9px;max-width:260px;margin:4% auto 0}
+.tf .tf-logo{font-family:var(--f-mono);letter-spacing:.2em;font-size:1.1em}
+.tf .tf-k{font-size:1.3em;font-weight:600}
+.tf .tf-top{display:flex;align-items:center;gap:12px;margin-bottom:8px}
+.tf .tf-top .tf-av{margin-left:auto;width:22px;height:22px;border-radius:50%;background:var(--ink);color:#fff;display:grid;place-items:center;font-size:.75em}
+.tf .tf-vid{position:relative;height:calc(100% - 32px);border-radius:6px;overflow:hidden;background:#0c100e}
+.tf .tf-suit,.tf .tf-pan{position:absolute;inset:0;transition:opacity .4s}
+.tf .tf-pan{opacity:0;display:grid;grid-template-rows:1fr 1fr;gap:2px;background:#0c100e}
+.tf .tf-pan>div{overflow:hidden}
+.tf .tf-pan span{position:absolute;left:8px;top:8px;background:rgba(0,0,0,.6);color:#fff;font-family:var(--f-mono);font-size:.75em;padding:2px 6px;border-radius:3px}
+.tf .tf-vid.pano .tf-pan{opacity:1}
+.tf .tf-vid.pano .tf-suit{opacity:0}
+.tf .tf-ctl{position:absolute;left:0;right:0;bottom:0;display:flex;gap:8px;padding:8px;background:linear-gradient(transparent,rgba(0,0,0,.7))}
+.tf .tf-b{background:rgba(255,255,255,.92);color:var(--ink);padding:4px 9px;border-radius:4px;font-weight:500}
+.tf .tf-pb{display:none}
+.tf .tf-vid.inter .tf-pb{display:inline-block}
+.tf .tf-vid.pano .tf-pb{background:var(--accent);color:#fff}
+.tf .tf-pop{position:absolute;right:6%;top:22%;width:46%;background:#fff;border:1px solid #d6dad7;border-radius:8px;box-shadow:0 24px 40px -20px rgba(12,16,14,.55);display:none;z-index:6}
+.tf .tf-pop.on{display:block;animation:twIn .3s ease}
+.tf .tf-popc{padding:16px 14px;font-size:1.05em}
+.tf .tf-ok{display:none;color:#0d7a3c;font-weight:600}
+.tf .tf-pop.ok .tf-ok{display:block}
+.tf .tf-pop.ok .tf-wait{display:none}
+.tf .tf-wait{color:var(--muted)}

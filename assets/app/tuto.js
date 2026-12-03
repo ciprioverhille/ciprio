@@ -194,6 +194,75 @@
   return ETAPES;
   }
 
+
+  // ---------------------------------------------------------------- favori Ciprio pour le panorama Veo (essai, fondateur 03/12/2026)
+  // Une démonstration par étape, dans une fausse fenêtre Chrome : glisser le favori, se connecter à Veo, ouvrir le mode
+  // interactif puis la vue panorama, cliquer sur le favori, puis supprimer le favori.
+  function construireFavori(titre) {
+    const curseur = `<svg class="tw-cursor" data-t="cursor" viewBox="0 0 24 24"><path d="M5 3l14 8-6.5 1.5L9.5 19z" fill="#0c100e" stroke="#fff" stroke-width="1.4" stroke-linejoin="round"/></svg><span class="tw-ripple" data-t="ripple"></span><span class="tw-toast" data-t="toast"></span>`;
+    const nomFav = "Ciprio · " + titre;
+    const URL_C = "ciprio.ai/app", URL_V = "app.veo.co/matches/…";
+    const chrome = (o) => `<div class="tw tf" data-t="tw">
+        <div class="tw-bar"><i></i><i></i><i></i><span data-t="url">${o.veo ? URL_V : URL_C}</span></div>
+        <div class="tf-fav" data-t="favbar"><span class="tf-dim">${T("Bookmarks", "Favoris")}</span><span class="tf-bk${o.bk ? " on" : ""}" data-t="bk">★ ${esc(nomFav)}</span>
+          <span class="tf-menu" data-t="menu"><i>${T("Open", "Ouvrir")}</i><i>${T("Edit…", "Modifier…")}</i><b data-t="suppr">${T("Delete", "Supprimer")}</b></span></div>
+        <div class="tf-body">
+          ${page("ciprio", `<div class="tw-h"><div><b>${T("Send the panorama to Ciprio", "Envoyer le panorama à Ciprio")}</b><small>${T("Trial · founder only", "Essai · fondateur seulement")}</small></div></div>
+            <p class="tf-p">${T("1. Drag this button into the bookmarks bar:", "1. Glissez ce bouton dans la barre de favoris :")}</p>
+            <span class="tw-btn tf-line" data-t="fav">${esc(nomFav)}</span>
+            <p class="tf-p">${T("2. Open your match on Veo:", "2. Ouvrez votre match sur Veo :")}</p>
+            <span class="tw-btn" data-t="ouvrir">${T("Open my match on Veo ↗", "Ouvrir mon match sur Veo ↗")}</span>`, o.p === "ciprio")}
+          ${page("login", `<div class="tf-veo"><b class="tf-logo">VEO</b><span class="tf-k">${T("Sign in", "Connexion")}</span>
+            <label>${T("E-mail", "E-mail")}<span class="tw-in" data-t="mail"></span></label>
+            <label>${T("Password", "Mot de passe")}<span class="tw-in" data-t="mdp"></span></label>
+            <span class="tw-btn" data-t="cnx">${T("Sign in", "Se connecter")}</span></div>`, o.p === "login")}
+          ${page("match", `<div class="tf-top"><b class="tf-logo">VEO</b><span>${T("Your match", "Votre match")}</span><span class="tf-av">CV</span></div>
+            <div class="tf-vid${o.inter ? " inter" : ""}${o.pano ? " pano" : ""}" data-t="vid">
+              <div class="tf-suit">${terrainSVG("", "60 40 280 160")}</div>
+              <div class="tf-pan"><div>${terrainSVG("", "0 30 210 120")}</div><div>${terrainSVG("", "190 30 210 120")}</div><span>${T("Panorama", "Panorama")}</span></div>
+              <div class="tf-ctl"><span class="tf-b" data-t="inter">${T("Interactive mode", "Mode interactif")}</span><span class="tf-b tf-pb" data-t="pano">${T("Panorama view", "Vue panorama")}</span></div>
+            </div>`, o.p === "match")}
+        </div>
+        <div class="tf-pop" data-t="pop"><div class="tw-bar"><i></i><i></i><i></i><span>${URL_C}</span></div>
+          <div class="tf-popc"><span class="tf-wait" data-t="wait">${T("Waiting for the Ciprio bookmark…", "En attente du favori Ciprio…")}</span><span class="tf-ok" data-t="ok">✓ ${T("Panorama received, Ciprio downloads it.", "Panorama reçu, Ciprio le télécharge.")}</span></div></div>
+        ${curseur}</div>`;
+    const page = (k, html, on) => `<section class="tw-page${on ? " on" : ""}" data-p="${k}">${html}</section>`;
+    return [
+      { t: T("Drag the bookmark", "Glissez le favori"), qui: T("You · once per match", "Vous · une fois par match"),
+        l: [T("Show Chrome's bookmarks bar if it is hidden: Ctrl + Shift + B (Cmd + Shift + B on a Mac).", "Affichez la barre de favoris de Chrome si elle est cachée : Ctrl + Maj + B (Cmd + Maj + B sur Mac)."),
+          T("Drag the “Ciprio · …” button from this page into the bar, and let go.", "Glissez le bouton « Ciprio · … » de cette page dans la barre, puis lâchez."),
+          T("The bookmark only works for this match.", "Le favori ne sert que pour ce match.")],
+        html: () => chrome({ p: "ciprio" }),
+        script: [["wait", 600], ["move", "fav", 900], ["drag", "fav", "bk", 1300], ["add", "bk", "on"], ["toast", T("Bookmark added ✓", "Favori ajouté ✓")], ["wait", 2000]] },
+      { t: T("Sign in to Veo", "Connectez-vous à Veo"), qui: T("You · 1 min", "Vous · 1 min"),
+        l: [T("Click “Open my match on Veo”.", "Cliquez sur « Ouvrir mon match sur Veo »."),
+          T("Sign in with your own Veo account, on Veo's site.", "Connectez-vous avec votre compte Veo, sur le site de Veo."),
+          T("Ciprio never asks for your Veo password.", "Ciprio ne vous demande jamais votre mot de passe Veo.")],
+        html: () => chrome({ p: "ciprio", bk: true }),
+        script: [["wait", 500], ["move", "ouvrir", 800], ["click"], ["page", "login"], ["text", "url", URL_V], ["wait", 400], ["move", "mail", 700], ["click"], ["type", "mail", "coach@club.fr", 55],
+          ["move", "mdp", 500], ["click"], ["type", "mdp", "••••••••", 70], ["move", "cnx", 600], ["click"], ["page", "match"], ["toast", T("Signed in ✓", "Connecté ✓")], ["wait", 2000]] },
+      { t: T("Open the panorama", "Ouvrez le panorama"), qui: T("You · 10 s", "Vous · 10 s"),
+        l: [T("On the match page, click “Interactive mode”.", "Sur la page du match, cliquez sur « Mode interactif »."),
+          T("Then choose the panorama view: the two fixed cameras, the whole pitch.", "Choisissez ensuite la vue panorama : les deux caméras fixes, tout le terrain."),
+          T("Wait until the panorama is showing.", "Attendez que le panorama s'affiche.")],
+        html: () => chrome({ p: "match", veo: true, bk: true }),
+        script: [["wait", 700], ["move", "inter", 900], ["click"], ["add", "vid", "inter"], ["wait", 700], ["move", "pano", 700], ["click"], ["add", "vid", "pano"], ["wait", 2400]] },
+      { t: T("Click the bookmark", "Cliquez sur le favori"), qui: T("You · 1 click", "Vous · 1 clic"),
+        l: [T("With the panorama showing, click the “Ciprio · …” bookmark.", "Panorama affiché, cliquez sur le favori « Ciprio · … »."),
+          T("A Ciprio window opens and confirms: “Panorama received”.", "Une fenêtre Ciprio s'ouvre et confirme : « Panorama reçu »."),
+          T("Nothing confirmed? Allow the Ciprio window, or paste the address on this page (the bookmark copied it).", "Rien de confirmé ? Autorisez la fenêtre Ciprio, ou collez l'adresse sur cette page (le favori l'a copiée).")],
+        html: () => chrome({ p: "match", veo: true, bk: true, inter: true, pano: true }),
+        script: [["wait", 700], ["move", "bk", 900], ["click"], ["add", "pop", "on"], ["wait", 900], ["add", "pop", "ok"], ["wait", 2600]] },
+      { t: T("Delete the bookmark", "Supprimez le favori"), qui: T("You · 5 s", "Vous · 5 s"),
+        l: [T("Once the panorama is received, the bookmark is no longer needed.", "Une fois le panorama reçu, le favori ne sert plus."),
+          T("Right-click the “Ciprio · …” bookmark, then “Delete”.", "Clic droit sur le favori « Ciprio · … », puis « Supprimer »."),
+          T("For your next match, Ciprio gives you a new one.", "Pour votre prochain match, Ciprio vous en donne un nouveau.")],
+        html: () => chrome({ p: "match", veo: true, bk: true, inter: true, pano: true }),
+        script: [["wait", 700], ["move", "bk", 900], ["click"], ["add", "menu", "on"], ["wait", 500], ["move", "suppr", 600], ["click"], ["rm", "menu", "on"], ["rm", "bk", "on"],
+          ["toast", T("Bookmark deleted ✓", "Favori supprimé ✓")], ["wait", 2200]] },
+    ];
+  }
+
   // ---------------------------------------------------------------- lecteur d'une démonstration
   function jouer(scene, etape) {
     let fini = false, arretCam = null;
@@ -259,7 +328,7 @@
 
   // ---------------------------------------------------------------- l'écran complet
   function monter(racine, opts = {}) {
-    const ETAPES = construire();
+    const ETAPES = opts.etapes || construire();
     let i = Math.max(0, Math.min(ETAPES.length - 1, opts.depart || 0));
     racine.innerHTML = `
       <nav class="tu-steps" role="tablist" style="grid-template-columns:repeat(${ETAPES.length},minmax(0,1fr))">${ETAPES.map((e, k) => `<button type="button" role="tab" data-i="${k}" class="${e.auto ? "auto" : ""}"><b>${String(k + 1).padStart(2, "0")}</b><span>${esc(e.t)}</span></button>`).join("")}</nav>
@@ -296,5 +365,5 @@
     afficher(i);
     return () => { if (scene._stop) scene._stop(); document.removeEventListener("keydown", clavier); };
   }
-  window.CIPRIO_TUTO = { monter, nombre: () => construire().length };
+  window.CIPRIO_TUTO = { monter, nombre: () => construire().length, monterFavori: (racine, titre) => monter(racine, { etapes: construireFavori(titre) }) };
 })();

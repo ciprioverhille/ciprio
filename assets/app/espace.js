@@ -989,7 +989,10 @@
         <p class="small muted" style="margin-top:12px">${T("Ciprio never asks for your Veo password. Ciprio will let you know on this match's page when the video has been fetched.", "Ciprio ne vous demande jamais votre mot de passe Veo. Ciprio vous prévient sur la page du match quand la vidéo est récupérée.")}</p>
         <div class="co-actions" style="margin-top:16px"><a class="btn btn-ink" href="${esc(lien)}" target="_blank" rel="noopener noreferrer">${T("Open my match on Veo ↗", "Ouvrir mon match sur Veo ↗")}</a><a class="btn btn-line" href="#/match/${m.id}/terrain">${T("Next: choose the ground →", "Ensuite : choisir le stade →")}</a></div>
       </div>${estFondateur() ? panoramaBloc(m) : ""}`;
-    if (estFondateur()) brancherCollage(m);
+    if (estFondateur()) {
+      brancherCollage(m);
+      if (window.CIPRIO_TUTO && $("favTuto")) CIPRIO_TUTO.monterFavori($("favTuto"), m.titre);   // une animation par étape
+    }
   }
 
   // ---------------------------------------------------------------- PANORAMA VEO : ESSAI (fondateur, 03/12/2026)
@@ -1017,14 +1020,12 @@
   }
   function panoramaBloc(m) {
     const V = m.video || {};
-    return `<div class="co-card" style="max-width:760px;margin-top:18px">
+    return `<div class="co-card" style="margin-top:18px">
         <div class="card-h"><div><span class="label">${T("Trial · founder only", "Essai · fondateur seulement")}</span><h2>${T("Send the panorama to Ciprio", "Envoyer le panorama à Ciprio")}</h2></div></div>
         ${V.panorama_recu_le ? `<div class="callout" style="margin-top:10px"><p><b>${T("Panorama received", "Panorama reçu")}</b> ${T("on", "le")} ${esc(new Date(V.panorama_recu_le).toLocaleString(L() === "fr" ? "fr-FR" : "en-GB"))}. ${T("Ciprio downloads it.", "Ciprio le télécharge.")}</p></div>` : ""}
-        <ol class="steps">
-          <li><b>1</b>${T("Drag this button into Chrome's bookmarks bar (once per match):", "Glissez ce bouton dans la barre de favoris de Chrome (une fois par match) :")} <a class="btn btn-line btn-sm" href="${favoriCode(m.id)}" onclick="return false" title="${T("Drag me to the bookmarks bar", "Glissez-moi dans la barre de favoris")}">Ciprio · ${esc(m.titre)}</a></li>
-          <li><b>2</b>${T("On Veo, signed in: open the match, then interactive mode, then the panorama view.", "Sur Veo, connecté : ouvrez le match, puis le mode interactif, puis la vue panorama.")}</li>
-          <li><b>3</b>${T("Click the Ciprio bookmark: a Ciprio window opens and confirms.", "Cliquez sur le favori Ciprio : une fenêtre Ciprio s'ouvre et confirme.")}</li>
-        </ol>
+        <div class="fav-row"><span class="small">${T("Your button to drag into Chrome's bookmarks bar:", "Votre bouton à glisser dans la barre de favoris de Chrome :")}</span>
+          <a class="btn btn-ink btn-sm" href="${favoriCode(m.id)}" onclick="return false" title="${T("Drag me to the bookmarks bar", "Glissez-moi dans la barre de favoris")}">Ciprio · ${esc(m.titre)}</a></div>
+        <div id="favTuto" class="fav-tuto"></div>
         <details style="margin-top:12px"><summary class="small">${T("The window didn't confirm? Paste the address here", "La fenêtre n'a rien confirmé ? Collez l'adresse ici")}</summary>
           <p class="small muted" style="margin:8px 0">${T("The bookmark also copied the panorama's address. Paste it below (it stays hidden).", "Le favori a aussi copié l'adresse du panorama. Collez-la ci-dessous (elle reste masquée).")}</p>
           <div class="frow"><div class="field"><input id="panoColle" type="password" autocomplete="off" spellcheck="false" placeholder="https://c.veocdn.com/…/panorama/…"></div>
