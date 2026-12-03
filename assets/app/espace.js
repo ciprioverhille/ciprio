@@ -704,10 +704,10 @@
             : `<div class="callout info"><p class="small">${T("You don't have a game plan yet. You can add one to this match later.", "Vous n'avez pas encore de plan de jeu. Vous pourrez en ajouter un à ce match plus tard.")}</p><a class="btn btn-line btn-sm" href="#/plan/nouveau">${T("Write a plan", "Écrire un plan")}</a></div>`}
         </div>
         <div class="fsec"><h3><span class="n">4</span>${T("The video", "La vidéo")}</h3>
-          <label class="radio ${fichierOk ? "" : "off"}"><input type="radio" name="src" value="fichier" ${fichierOk ? "" : "disabled"}><span>${T("Upload the file", "Envoyer le fichier")}<small>${fichierOk ? T("Veo export, 3 to 8 GB.", "Export Veo, 3 à 8 Go.") : T("Coming soon: video storage is being set up.", "Bientôt : le stockage des vidéos est en cours de mise en place.")}</small></span></label>
-          <label class="radio"><input type="radio" name="src" value="lien" checked><span>${T("Veo share link", "Lien de partage Veo")}<small>${T("Ciprio fetches the video from Veo.", "Ciprio récupère la vidéo sur Veo.")}</small></span></label>
+          <label class="radio"><input type="radio" name="src" value="lien" checked><span>${T("Veo link to copy and paste", "Lien Veo à copier-coller")} <span class="tag">${T("Recommended", "Recommandé")}</span><small>${T("Ciprio uses Veo's panorama view (the two fixed cameras that film the whole pitch): a much more precise analysis. You'll need to be signed in to your Veo account.", "Ciprio utilise la vue panorama de Veo (les deux caméras fixes qui filment tout le terrain) : l'analyse est bien plus précise. Il faudra être connecté à votre compte Veo.")}</small></span></label>
+          <label class="radio ${fichierOk ? "" : "off"}"><input type="radio" name="src" value="fichier" ${fichierOk ? "" : "disabled"}><span>${T("Upload the match video", "Déposer la vidéo du match")}<small>${T("Only the video that follows the play can be downloaded, never the panorama: the analysis is less precise.", "Seule la vidéo qui suit le jeu se télécharge, jamais le panorama : l'analyse est moins précise.")}${fichierOk ? "" : " " + T("Coming soon: video storage is being set up.", "Bientôt : le stockage des vidéos est en cours de mise en place.")}</small></span></label>
           <label class="radio"><input type="radio" name="src" value="local"><span>${T("Ciprio already has the video", "Ciprio a déjà la vidéo")}<small>${T("Sent another way (test matches).", "Envoyée autrement (matchs de test).")}</small></span></label>
-          <div class="field" id="lienbox" style="margin-top:10px"><label for="lien">${T("Link", "Lien")}</label><input id="lien" type="url" placeholder="https://app.veo.co/matches/…"></div>
+          <div class="field" id="lienbox" style="margin-top:10px"><label for="lien">${T("Link to your Veo match", "Lien de votre match Veo")}</label><input id="lien" type="url" placeholder="https://app.veo.co/matches/…"></div>
           <div class="field" id="fichbox" hidden><input id="fich" type="file" accept="video/*"></div>
           <div class="co-actions" style="margin-top:14px"><button class="btn btn-ink" type="submit">${T("Send the match →", "Envoyer le match →")}</button><a class="linkbtn" href="#/videos">${T("Cancel", "Annuler")}</a></div>
           <p class="form-msg" id="m" role="status"></p>
@@ -725,9 +725,11 @@
       const video = { type: src(), camp, equipes: dom ? [camp, adv] : [adv, camp] };
       if (video.type === "lien") {
         const lien = $("lien").value.trim();
-        if (!/^https?:\/\//.test(lien)) return msg(m, T("Paste the Veo share link.", "Collez le lien de partage Veo."), "err");
+        if (!/^https:\/\/([a-z0-9-]+\.)*veo\.co(\/|$)/i.test(lien)) return msg(m, T("Paste the link to your Veo match (app.veo.co/…).", "Collez le lien de votre match Veo (app.veo.co/…)."), "err");
         video.lien = lien;
+        video.vue = "panorama";
       }
+      if (video.type === "fichier") video.vue = "suivi";   // vidéo qui suit le jeu : suivi actuel, moins précis
       if (video.type === "fichier" && !$("fich").files[0]) return msg(m, T("Choose the video file.", "Choisissez le fichier vidéo."), "err");
       const plan = $("plan") && $("plan").value ? D.plans.find((p) => p.id === $("plan").value) : null;
       const n = (id) => ($(id).value === "" ? null : Number($(id).value));
@@ -743,7 +745,7 @@
         catch (e) { return msg(m, String(e.message || e), "err"); }
       }
       await charger();
-      location.hash = "#/match/" + data.id + "/terrain";     // le stade exact tout de suite
+      location.hash = "#/match/" + data.id + (video.type === "lien" ? "/veo" : "/terrain");   // Veo d'abord, puis le stade exact
     });
   }
 
@@ -870,7 +872,7 @@
       let action = "";
       if (m.etat === "a_pointer") action = `<div class="callout" style="margin-top:18px"><p><b>${T("It's your turn.", "C'est à vous.")}</b> ${T("Point a few markings of the pitch on the images Ciprio chose. About 5 minutes.", "Pointez quelques repères du terrain sur les images choisies par Ciprio. Environ 5 minutes.")}${nImg ? ` <span class="muted">(${nPt}/${nImg} ${T("images done", "images faites")})</span>` : ""}</p><a class="btn btn-ink btn-sm" href="${lienPointage(m)}">${T("Set up the pitch →", "Régler le terrain →")}</a></div>`;
       else if (m.etat === "erreur") action = `<div class="callout err" style="margin-top:18px"><p><b>${T("A problem occurred.", "Un problème est survenu.")}</b> ${T("Ciprio has been notified and will get back to you.", "Ciprio est prévenu et revient vers vous.")}</p></div>`;
-      else if (m.etat === "cree") action = `<div class="callout info" style="margin-top:18px"><p>${T("Ciprio will fetch the video and prepare the images to point. You'll be notified here.", "Ciprio va récupérer la vidéo et préparer les images à pointer. Vous le verrez ici.")}</p></div>`;
+      else if (m.etat === "cree") action = `<div class="callout info" style="margin-top:18px"><p>${T("Ciprio will fetch the video and prepare the images to point. You'll be notified here.", "Ciprio va récupérer la vidéo et préparer les images à pointer. Vous le verrez ici.")}</p>${(m.video || {}).type === "lien" ? `<a class="btn btn-line btn-sm" href="#/match/${m.id}/veo">${T("Veo sign-in", "Connexion à Veo")}</a>` : ""}</div>`;
       else if (["video_recue", "preparation"].includes(m.etat)) action = `<div class="callout ${enPause(m) ? "pause" : "info"}" style="margin-top:18px"><p><b>${enPause(m) ? T("Paused.", "En pause.") : T("In progress.", "En cours.")}</b> <span data-msg="${m.id}">${esc(m.message || T("Ciprio is preparing the images to point.", "Ciprio prépare les images à pointer."))}</span> — <span ${pctAttr(m)}>${pct(m)}</span> %</p><p class="small muted">${T("You'll be asked to set up the pitch as soon as the images are ready.", "On vous demandera de régler le terrain dès que les images seront prêtes.")}</p></div>`;
       else if (m.etat === "termine") action =`<div class="callout" style="margin-top:18px"><p><b>${T("Analysis complete.", "Analyse terminée.")}</b> ${T("Open the report.", "Ouvrez le rapport.")}</p><a class="btn btn-ink btn-sm" href="#/match/${m.id}/rapport">${T("See the report →", "Voir le rapport →")}</a></div>`;
       else if (["pointage_fini", "calcul", "controle"].includes(m.etat)) action = `<div class="callout ${enPause(m) ? "pause" : "info"}" style="margin-top:18px"><p><b>${enPause(m) ? T("Paused.", "En pause.") : T("In progress.", "En cours.")}</b> <span data-msg="${m.id}">${esc(m.message || T("Ciprio is working on the whole match.", "Ciprio travaille sur tout le match."))}</span> — <span ${pctAttr(m)}>${pct(m)}</span> %</p><p class="small muted">${aTerrain(m) ? T("Pitch set up ✓ Nothing to do on your side.", "Terrain réglé ✓ Rien à faire de votre côté.") : T("Markings done ✓ Only the exact pitch is missing (above).", "Repères faits ✓ Il ne manque que le terrain exact (ci-dessus).")}</p>${nImg ? `<a class="btn btn-line btn-sm" href="/app/pointage?match=${m.id}">${T("See my markings", "Revoir mes repères")}</a>` : ""}</div>`;
@@ -968,6 +970,27 @@
     const c = document.createElement("link"); c.rel = "stylesheet"; c.href = "https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"; document.head.appendChild(c);
     const j = document.createElement("script"); j.src = "https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"; j.onload = () => ok(window.L.noConflict()); j.onerror = ko; document.head.appendChild(j);
   }));
+  // ================================================================ CONNEXION À VEO
+  // Le panorama Veo (deux caméras fixes) n'est visible qu'une fois connecté sur Veo. Cet écran l'explique et ouvre le
+  // match sur Veo. Ciprio ne demande jamais le mot de passe Veo ; la façon de récupérer le panorama reste à décider.
+  function veoView(id) {
+    const m = D.matchs.find((x) => x.id === id), lien = m && (m.video || {}).lien;
+    if (!m || !lien) { view.innerHTML = `<a class="back" href="#/videos">← ${T("Videos", "Vidéos")}</a>${vide("", T("No Veo link for this match", "Pas de lien Veo pour ce match"), "")}`; return; }
+    view.innerHTML = `<a class="back" href="#/match/${m.id}">← ${esc(m.titre)}</a>
+      <div class="co-head"><div><span class="label">${T("Video", "Vidéo")}</span><h1>${T("Sign in to Veo", "Connectez-vous à Veo")}</h1><p>${T("One minute, so that Ciprio gets the best view of your match.", "Une minute, pour que Ciprio ait la meilleure vue de votre match.")}</p></div></div>
+      <div class="co-card" style="max-width:760px">
+        <h2>${T("Why?", "Pourquoi ?")}</h2>
+        <p style="margin-top:8px">${T("Ciprio needs the panorama view of your match: Veo's two fixed cameras, which film the whole pitch all the time. Veo only shows it to people who are signed in. It gives a much more precise analysis than the video that follows the ball.", "Ciprio a besoin de la vue panorama de votre match : les deux caméras fixes de Veo, qui filment tout le terrain en permanence. Veo ne la montre qu'aux personnes connectées. Elle donne une analyse bien plus précise que la vidéo qui suit le ballon.")}</p>
+        <ol class="steps">
+          <li><b>1</b>${T("Open your match on Veo and sign in with your Veo account.", "Ouvrez votre match sur Veo et connectez-vous avec votre compte Veo.")}</li>
+          <li><b>2</b>${T("Check that the match opens and that the panorama (interactive mode) is available.", "Vérifiez que le match s'ouvre et que la vue panorama (mode interactif) est disponible.")}</li>
+          <li><b>3</b>${T("Come back here and choose the ground.", "Revenez ici et choisissez le stade.")}</li>
+        </ol>
+        <p class="small muted" style="margin-top:12px">${T("Ciprio never asks for your Veo password. Ciprio will let you know on this match's page when the video has been fetched.", "Ciprio ne vous demande jamais votre mot de passe Veo. Ciprio vous prévient sur la page du match quand la vidéo est récupérée.")}</p>
+        <div class="co-actions" style="margin-top:16px"><a class="btn btn-ink" href="${esc(lien)}" target="_blank" rel="noopener noreferrer">${T("Open my match on Veo ↗", "Ouvrir mon match sur Veo ↗")}</a><a class="btn btn-line" href="#/match/${m.id}/terrain">${T("Next: choose the ground →", "Ensuite : choisir le stade →")}</a></div>
+      </div>`;
+  }
+
   async function terrainView(id) {
     const m = D.matchs.find((x) => x.id === id);
     if (!m) { view.innerHTML = `<a class="back" href="#/videos">← ${T("Videos", "Vidéos")}</a>${vide("", T("Match not found", "Match introuvable"), "")}`; return; }
@@ -1526,8 +1549,9 @@
     if (ms) return parametresView(ms[1]);
     const mp = h.match(/^\/plan\/(nouveau|[0-9a-f-]{36})$/);
     if (mp) return planView(mp[1]);
-    const mm = h.match(/^\/match\/([0-9a-f-]{36})(?:\/(suivi|plan|rapport|infos|terrain))?$/);
+    const mm = h.match(/^\/match\/([0-9a-f-]{36})(?:\/(suivi|plan|rapport|infos|terrain|veo))?$/);
     if (mm && mm[2] === "terrain") return terrainView(mm[1]);
+    if (mm && mm[2] === "veo") return veoView(mm[1]);
     if (mm) return matchView(mm[1], mm[2] || "suivi");
     return accueilView();
   }
