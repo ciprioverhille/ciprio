@@ -411,6 +411,14 @@
   // le pointage demande d'abord le terrain exact (fondateur, 29/11/2026 : « tu sais pas sur quel terrain du TFC on
   // joue […] tu es obligé de demander ») : sans terrain choisi, « Régler le terrain » ouvre le choix du terrain
   const aTerrain = (m) => !!((m.video || {}).terrain);
+  // équipe coachée : celle enregistrée ; sinon, pour un match du labo, celle qui reçoit (domicile) ou l'autre ;
+  // l'équipe du compte seulement si le match ne connaît pas ses deux équipes
+  const campDe = (m) => {
+    const V = m.video || {}, E = V.equipes || [];
+    if (V.camp) return V.camp;
+    if (E.length === 2 && m.domicile != null && E[m.domicile ? 0 : 1]) return E[m.domicile ? 0 : 1];
+    return E.length ? "" : (m.adversaire && D.equipe && D.equipe.nom) || "";
+  };
   const lienPointage = (m) => (aTerrain(m) ? `/app/pointage?match=${m.id}` : `#/match/${m.id}/terrain`);
   // ce que le coach doit faire sur chaque match (fondateur, 30/11/2026 : « à vous, il y en a c'est pointer le terrain,
   // il y en a c'est dire sur quel terrain on a joué, il y en a c'est dire quelle équipe ») : un match peut en avoir
@@ -669,8 +677,12 @@
       <form id="f" class="co-card" style="padding:0;max-width:820px" novalidate>
         <div class="fsec"><h3><span class="n">1</span>${T("The match", "Le match")}</h3>
           <div class="frow">
+            <div class="field"><label for="camp">${T("Team you coach", "Équipe que vous coachez")}</label><input id="camp" required value="${esc((eq && eq.nom) || "")}" placeholder="${T("e.g. FC Riverside U17", "ex. US Colomiers U17")}"></div>
             <div class="field"><label for="adv">${T("Opponent", "Adversaire")}</label><input id="adv" required placeholder="${T("e.g. FC Riverside", "ex. FC Balma")}"></div>
+          </div>
+          <div class="frow">
             <div class="field"><label for="comp">${T("Competition", "Compétition")} <small>${T("(optional)", "(facultatif)")}</small></label><input id="comp" placeholder="${T("League, cup, friendly…", "Championnat, coupe, amical…")}"></div>
+            <div class="field"><label>${T("Ground", "Stade")}</label><p class="muted small" style="margin:6px 0 0">${T("Asked right after: you choose the exact pitch on a map.", "Demandé juste après : vous choisissez le terrain exact sur une carte.")}</p></div>
           </div>
           <div class="frow3">
             <div class="field"><label for="date">${T("Date", "Date")}</label><input id="date" type="date" value="${new Date().toISOString().slice(0, 10)}"></div>
@@ -705,9 +717,12 @@
     view.querySelectorAll("input[name=src]").forEach((r) => r.addEventListener("change", () => { $("lienbox").hidden = src() !== "lien"; $("fichbox").hidden = src() !== "fichier"; }));
     $("f").addEventListener("submit", async (ev) => {
       ev.preventDefault();
-      const m = $("m"), adv = $("adv").value.trim();
+      const m = $("m"), adv = $("adv").value.trim(), camp = $("camp").value.trim();
+      if (!camp) return msg(m, T("Fill in the team you coach.", "Indiquez l'équipe que vous coachez."), "err");
       if (!adv) return msg(m, T("Fill in the opponent.", "Indiquez l'adversaire."), "err");
-      const video = { type: src() };
+      const dom = $("dom").value === "1";
+      // équipe qui reçoit d'abord, comme les matchs du labo ; lu par le moteur dans matchs.video
+      const video = { type: src(), camp, equipes: dom ? [camp, adv] : [adv, camp] };
       if (video.type === "lien") {
         const lien = $("lien").value.trim();
         if (!/^https?:\/\//.test(lien)) return msg(m, T("Paste the Veo share link.", "Collez le lien de partage Veo."), "err");
@@ -718,7 +733,7 @@
       const n = (id) => ($(id).value === "" ? null : Number($(id).value));
       msg(m, T("Sending…", "Envoi…"));
       const rec = { coach_id: session.user.id, titre: (L() === "fr" ? "Contre " : "vs ") + adv, adversaire: adv, competition: $("comp").value.trim() || null,
-        date_match: $("date").value || null, domicile: $("dom").value === "1", score_nous: n("sn"), score_eux: n("se"),
+        date_match: $("date").value || null, domicile: dom, score_nous: n("sn"), score_eux: n("se"),
         couleur_nous: $("cn").value, couleur_eux: $("ce").value, equipe_id: ($("eq") && $("eq").value) || (D.equipe && D.equipe.id) || null,
         plan: plan ? { plan_id: plan.id, nom: plan.nom, systeme: plan.systeme, consignes: plan.consignes, individuelles: plan.individuelles, composition: plan.composition || [], positions: plan.positions || [] } : {}, video, etat: "cree" };
       const { data, error } = await sb.from("matchs").insert(rec).select("id").single();
@@ -728,7 +743,7 @@
         catch (e) { return msg(m, String(e.message || e), "err"); }
       }
       await charger();
-      location.hash = "#/match/" + data.id;
+      location.hash = "#/match/" + data.id + "/terrain";     // le stade exact tout de suite
     });
   }
 
@@ -870,7 +885,7 @@
       corps = `${camp}${terrain}<div class="grid g-main"><div class="co-card"><h2>${T("Analysis progress", "Avancement de l'analyse")}</h2>
           <ol class="steps">${ETATS.map((e, j) => `<li class="${m.etat === "erreur" ? "" : j < i ? "on" : j === i ? "now" : ""}"><b>${j < i ? "✓" : j + 1}</b>${esc(T(e.en, e.fr))}</li>`).join("")}</ol>${action}</div>
         <div class="stack"><div class="co-card"><h2>${T("Match", "Match")}</h2><dl class="dl" style="margin-top:14px">
-          <dt>${T("Your team", "Votre équipe")}</dt><dd>${esc((m.video || {}).camp || (m.adversaire && D.equipe && D.equipe.nom) || "–")}</dd>
+          <dt>${T("Your team", "Votre équipe")}</dt><dd>${esc(campDe(m) || "–")}</dd>
           <dt>${T("Opponent", "Adversaire")}</dt><dd>${esc(m.adversaire || "–")}</dd>
           <dt>${T("Ground", "Stade")}</dt><dd>${(m.video || {}).terrain ? `${esc(terrainNom(m.video.terrain))}<br><span class="small muted">${esc(terrainDims(m.video.terrain))}</span> · <a href="#/match/${m.id}/terrain">${T("change", "changer")}</a>` : `${esc((m.video || {}).stade || (m.domicile && D.equipe && D.equipe.stade) || "–")} · <a href="#/match/${m.id}/terrain">${T("choose the exact pitch", "choisir le terrain exact")}</a>`}</dd>
           <dt>${T("Competition", "Compétition")}</dt><dd>${esc(m.competition || "–")}</dd>
@@ -896,7 +911,10 @@
       const pret = m.etat === "termine";
       corps = rapportApercu(pret);
     } else {
+      const campI = campDe(m);
       corps = `<form id="f" class="co-card" style="max-width:760px" novalidate>
+        <div class="frow"><div class="field"><label for="camp">${T("Team you coach", "Équipe que vous coachez")}</label><input id="camp" value="${esc(campI)}"></div>
+          <div class="field"><label>${T("Ground", "Stade")}</label><p style="margin:8px 0 0">${(m.video || {}).terrain ? esc(terrainNom(m.video.terrain)) + " · " : ""}<a href="#/match/${m.id}/terrain">${(m.video || {}).terrain ? T("change", "changer") : T("choose the exact pitch", "choisir le terrain exact")}</a></p></div></div>
         <div class="frow"><div class="field"><label for="adv">${T("Opponent", "Adversaire")}</label><input id="adv" value="${esc(m.adversaire || "")}"></div>
           <div class="field"><label for="comp">${T("Competition", "Compétition")}</label><input id="comp" value="${esc(m.competition || "")}"></div></div>
         <div class="frow3"><div class="field"><label for="date">${T("Date", "Date")}</label><input id="date" type="date" value="${esc(m.date_match || "")}"></div>
@@ -928,8 +946,9 @@
     if (onglet === "infos") $("f").addEventListener("submit", async (ev) => {
       ev.preventDefault();
       const n = (x) => ($(x).value === "" ? null : Number($(x).value));
-      const adv = $("adv").value.trim();
-      const rec = { adversaire: adv || null, titre: adv ? (L() === "fr" ? "Contre " : "vs ") + adv : m.titre, competition: $("comp").value.trim() || null, date_match: $("date").value || null,
+      const adv = $("adv").value.trim(), camp = $("camp").value.trim(), dom = $("dom").value === "1", V = m.video || {};
+      const video = camp ? { ...V, camp, equipes: adv ? (dom ? [camp, adv] : [adv, camp]) : V.equipes } : V;
+      const rec = { adversaire: adv || null, video, titre: adv ? (L() === "fr" ? "Contre " : "vs ") + adv : m.titre, competition: $("comp").value.trim() || null, date_match: $("date").value || null,
         domicile: $("dom").value === "1", score_nous: n("sn"), score_eux: n("se"), couleur_nous: $("cn").value, couleur_eux: $("ce").value, notes: $("notes").value.trim() || null };
       const { error } = await sb.from("matchs").update(rec).eq("id", m.id);
       if (error) return msg($("m"), error.message, "err");
