@@ -42,15 +42,34 @@
     if (error) throw error;
     return (data || []).filter((m) => m.id === MATCH || (m.avance && m.etat === "a_pointer"));
   }
+  // « Chargement… » tant que la liste n'est pas là (la page reste vide sinon, plusieurs secondes avec beaucoup de matchs)
+  function chargement(fait, total) {
+    const el = document.getElementById("matchs");
+    if (el && (!el.innerHTML || el.dataset.charge)) {
+      el.dataset.charge = "1";
+      el.textContent = T("Loading", "Chargement") + "…" + (total ? ` ${fait} / ${total}` : "");
+    }
+  }
   async function matchs() {
+    chargement(0, 0);
     const L = await lesMatchs();
     IDS = L.map((m) => m.id);
-    const out = await Promise.all(L.map(async (m) => {
+    const un = async (m) => {
       const e = etat(m);
       if (e.etat !== "pret") return { id: m.id, titre: m.titre, stade: "", coachee: "", ...e, clics: null };
-      try { return { ...(await MOT.appel("/pointage/" + m.id)), ...e }; }
+      const lire = () => MOT.appel("/pointage/" + m.id);
+      try { return { ...(await lire().catch((x) => (x.status && x.status < 500 ? Promise.reject(x) : lire()))), ...e }; }   // 1 nouvel essai si l'API a hoqueté
       catch (x) { return { id: m.id, titre: m.titre, stade: "", coachee: "", part: 0, etape: x.message, etat: x.status === 409 ? "attente" : "echec", clics: null }; }
+    };
+    // 4 demandes à la fois au plus (17 en même temps gênaient l'API, 05/12)
+    const out = new Array(L.length);
+    let suivant = 0, fait = 0;
+    chargement(0, L.length);
+    await Promise.all(Array.from({ length: Math.min(4, L.length) }, async () => {
+      while (suivant < L.length) { const i = suivant++; out[i] = await un(L[i]); chargement(++fait, L.length); }
     }));
+    const el = document.getElementById("matchs");
+    if (el) delete el.dataset.charge;
     // le match demandé en premier
     out.sort((a, b) => (b.id === MATCH) - (a.id === MATCH));
     return { matchs: out, noms: window.CIPRIO_NOMS };
@@ -80,6 +99,9 @@
       return json({ erreur: "inconnu" }, 404);
     } catch (x) {
       if (x.status === 401) location.href = "/app";
+      // liste des matchs : la page attend {matchs} ; une erreur la ferait planter (page vide) -> échec du fetch,
+      // que la page gère déjà (« Le serveur ne répond pas. »)
+      if (p[1] === "matchs") { const el = document.getElementById("matchs"); if (el) delete el.dataset.charge; throw x; }
       return json({ erreur: x.message }, x.status || 500);
     }
   };
