@@ -1090,7 +1090,7 @@
 
   // ================================================================ MOTEUR SUR MODAL : ESSAI (fondateur, 05/12/2026)
   // Parcours complet sans Claude (contrat ciprio-lab/CONTRAT_SITE_MODAL.md) : vidéo (favori Veo « standard » ou dépôt
-  // par morceaux de 16 Mo, reprise possible) -> brouillon (~2 h) -> pointage (app/brouillon.html) -> suivi -> vidéo de
+  // par morceaux de 16 Mo, reprise possible) -> brouillon (quelques minutes, mesuré : ~4-8 min au labo) -> pointage (app/brouillon.html) -> suivi -> vidéo de
   // contrôle. Chaque lancement de calcul est payant : réservé au fondateur (l'API le vérifie aussi) et confirmé.
   const MOT = () => window.CIPRIO_MOTEUR;
   const MORCEAU = 16 * 2 ** 20;
@@ -1115,7 +1115,7 @@
         <div class="frow" style="margin-top:10px"><div class="field"><label for="motFich">${T("Or upload the video file", "Ou déposez le fichier vidéo")}</label><input id="motFich" type="file" accept="video/*"></div>
           <div class="field"><button class="btn btn-line btn-sm" id="motDepot" type="button" style="margin-top:22px">${T("Upload", "Déposer")}</button></div></div>`;
     else if (m.etat === "video_recue" && !enCours) etape = `<h3 class="flabel" style="margin-top:14px">${T("2. The draft", "2. Le brouillon")}</h3>
-        <p class="small" style="margin:6px 0 10px">${aTerrain(m) ? T("Ciprio prepares the images to point (about 2 h of computing, paid).", "Ciprio prépare les images à pointer (environ 2 h de calcul, payant).") + " " + esc(terrainDims(V.terrain)) : T("Choose the exact pitch first: its size is used by the draft.", "Choisissez d'abord le terrain exact : ses dimensions servent au brouillon.")}</p>
+        <p class="small" style="margin:6px 0 10px">${aTerrain(m) ? T("Ciprio prepares the images to point (paid computing; progress shown here).", "Ciprio prépare les images à pointer (calcul payant ; l'avancement s'affiche ici).") + " " + esc(terrainDims(V.terrain)) : T("Choose the exact pitch first: its size is used by the draft.", "Choisissez d'abord le terrain exact : ses dimensions servent au brouillon.")}</p>
         ${aTerrain(m) ? `<button class="btn btn-ink btn-sm" id="motBrouillon" type="button">${m.echec ? T("Restart the draft", "Relancer le brouillon") : T("Start the draft", "Lancer le brouillon")}</button>` : `<a class="btn btn-ink btn-sm" href="#/match/${m.id}/terrain">${T("Choose the pitch →", "Choisir le terrain →")}</a>`}`;
     else if (m.etat === "a_pointer") etape = `<h3 class="flabel" style="margin-top:14px">${T("3. Pointing, then tracking", "3. Le pointage, puis le suivi")}</h3>
         <div class="co-actions" style="margin-top:8px"><a class="btn btn-ink btn-sm" href="/app/brouillon?match=${m.id}">${T("Point the markings →", "Pointer les repères →")}</a>
@@ -1152,8 +1152,8 @@
       try { await MOT().appel(chemin, { method: "POST", corps }); await charger(); matchView(m.id, "suivi"); }
       catch (x) { bouton.disabled = false; dire(x.message, "err"); }
     });
-    lancer($("motBrouillon"), T("Start the draft? About 2 h of paid computing on Modal.", "Lancer le brouillon ? Environ 2 h de calcul payant sur Modal."), "/brouillon", { match_id: m.id });
-    lancer($("motSuivre"), T("Start the tracking with your clicks? Paid computing on Modal (about 30 min).", "Lancer le suivi avec vos clics ? Calcul payant sur Modal (environ 30 min)."), "/suivre", { match_id: m.id });
+    lancer($("motBrouillon"), T("Start the draft? Paid computing on Modal.", "Lancer le brouillon ? Calcul payant sur Modal."), "/brouillon", { match_id: m.id });
+    lancer($("motSuivre"), T("Start the tracking with your clicks? Paid computing on Modal.", "Lancer le suivi avec vos clics ? Calcul payant sur Modal."), "/suivre", { match_id: m.id });
     const lien = $("motLien");
     if (lien) lien.addEventListener("click", async () => {
       const u = $("motColle").value.trim(); $("motColle").value = "";
