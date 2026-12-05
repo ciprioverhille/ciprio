@@ -406,6 +406,16 @@
     const compte = (r) => (r.data || []).reduce((o, x) => ((o[x.match_id] = (o[x.match_id] || 0) + 1), o), {});
     D = { profil: p.data || { email: session.user.email }, equipes: e.data || [], joueurs: j.data || [], plans: pl.data || [], matchs: m.data || [], nImg: compte(im), nPt: compte(pt) };
     D.equipe = D.equipes[0] || null;
+    // moteur sur Modal (contrat 05/12/2026) : matchs.avance {part, etape, etat, h} -> avancement, message, signe de vie.
+    // « analyse » (nom du moteur) = « calcul » ici ; brouillon en cours sur une vidéo reçue = « Préparation »
+    for (const x of D.matchs) {
+      if (x.etat === "analyse") x.etat = "calcul";
+      const a = x.avance;
+      if (!a) continue;
+      x.moteur = true; x.avancement = a.part || 0; x.message = a.etape || ""; x.vivant_le = a.h ? new Date(a.h * 1000).toISOString() : null;
+      x.echec = a.etat === "echec" || (a.etat === "en cours" && !!a.h && Date.now() / 1000 - a.h > 900);
+      if (x.etat === "video_recue" && a.etat === "en cours") x.etat = "preparation";
+    }
     return D;
   }
   // le pointage demande d'abord le terrain exact (fondateur, 29/11/2026 : « tu sais pas sur quel terrain du TFC on
@@ -419,7 +429,7 @@
     if (E.length === 2 && m.domicile != null && E[m.domicile ? 0 : 1]) return E[m.domicile ? 0 : 1];
     return E.length ? "" : (m.adversaire && D.equipe && D.equipe.nom) || "";
   };
-  const lienPointage = (m) => (aTerrain(m) ? `/app/pointage?match=${m.id}` : `#/match/${m.id}/terrain`);
+  const lienPointage = (m) => (!aTerrain(m) ? `#/match/${m.id}/terrain` : m.moteur ? `/app/brouillon?match=${m.id}` : `/app/pointage?match=${m.id}`);
   // ce que le coach doit faire sur chaque match (fondateur, 30/11/2026 : « à vous, il y en a c'est pointer le terrain,
   // il y en a c'est dire sur quel terrain on a joué, il y en a c'est dire quelle équipe ») : un match peut en avoir
   // plusieurs. Terrain et équipe sont de simples informations : demandées à toutes les étapes, même match terminé.
@@ -448,7 +458,7 @@
     for (const e of ETATS) { if (e.k === m.etat) return Math.min(99, Math.floor(s + POIDS[e.k] * partEtape(m))); s += POIDS[e.k]; }
     return 0;
   };
-  const actif = (m) => MACHINE.includes(m.etat) && !!m.vivant_le && Date.now() - new Date(m.vivant_le).getTime() < 5 * 60e3;
+  const actif = (m) => MACHINE.includes(m.etat) && !!m.vivant_le && Date.now() - new Date(m.vivant_le).getTime() < (m.moteur ? 15 : 5) * 60e3;
   const enPause = (m) => MACHINE.includes(m.etat) && !actif(m);
   const pillM = (m) => (enPause(m) ? `<span class="pill pause" title="${esc(m.message || "")}">${T("Paused", "En pause")} · ${esc(etatNom(m.etat))}</span>` : pill(m.etat));
   const pctAttr = (m) => `data-pct="${m.id}"`;
@@ -884,7 +894,7 @@
       const VT = V.terrain;
       const terrain = !VT ? `<div class="callout" style="margin-bottom:18px"><p><b>${T("Which pitch did you play on?", "Sur quel terrain avez-vous joué ?")}</b> ${suiviLance(m) ? T("This only adds the information: nothing is run again.", "Cela ajoute seulement l'information : rien n'est relancé.") : T("Ciprio needs the exact pitch: its size changes the whole analysis.", "Ciprio a besoin du terrain exact : ses dimensions changent toute l'analyse.")}</p>
           <a class="btn btn-ink btn-sm" href="#/match/${m.id}/terrain">${T("Choose the pitch →", "Choisir le terrain →")}</a></div>` : "";
-      corps = `${camp}${terrain}<div class="grid g-main"><div class="co-card"><h2>${T("Analysis progress", "Avancement de l'analyse")}</h2>
+      corps = `${camp}${terrain}${estFondateur() ? moteurBloc(m) : ""}<div class="grid g-main"><div class="co-card"><h2>${T("Analysis progress", "Avancement de l'analyse")}</h2>
           <ol class="steps">${ETATS.map((e, j) => `<li class="${m.etat === "erreur" ? "" : j < i ? "on" : j === i ? "now" : ""}"><b>${j < i ? "✓" : j + 1}</b>${esc(T(e.en, e.fr))}</li>`).join("")}</ol>${action}</div>
         <div class="stack"><div class="co-card"><h2>${T("Match", "Match")}</h2><dl class="dl" style="margin-top:14px">
           <dt>${T("Your team", "Votre équipe")}</dt><dd>${esc(campDe(m) || "–")}</dd>
@@ -938,6 +948,7 @@
       await charger();
       if (retour) location.hash = retour; else matchView(id, "suivi");
     }));
+    if (onglet === "suivi" && estFondateur()) brancherMoteur(m);
     if (onglet === "plan") $("savePlan").addEventListener("click", async () => {
       const p = D.plans.find((x) => x.id === $("plan").value);
       const plan = p ? { plan_id: p.id, nom: p.nom, systeme: p.systeme, consignes: p.consignes, individuelles: p.individuelles, composition: p.composition || [], positions: p.positions || [] } : {};
@@ -1005,16 +1016,16 @@
   const estFondateur = () => !!(session && session.user && (session.user.email || "").toLowerCase() === FONDATEUR);
   const VEO_ORIGINE = /^https:\/\/([a-z0-9-]+\.)*veo\.co$/i;
   const panoramaOk = (u) => typeof u === "string" && /^https:\/\/c\.veocdn\.com\//.test(u) && u.includes("/panorama/") && u.length < 4000;
-  function favoriCode(id) {
-    const O = location.origin, A = location.origin + location.pathname;
+  function favoriCode(id, vue = "panorama") {
+    const O = location.origin, A = location.origin + location.pathname, std = vue === "standard";
     const code = `(function(){var M=${JSON.stringify(id)},O=${JSON.stringify(O)},A=${JSON.stringify(A)};`
       + `if(!/(^|\\.)veo\\.co$/.test(location.hostname)){alert("Ciprio : ouvrez d'abord votre match sur Veo, puis recliquez sur ce favori.");return;}`
-      + `var v=[].slice.call(document.querySelectorAll("video")).map(function(x){return x.currentSrc||x.src||""}).filter(function(s){return s.indexOf("/panorama/")>=0})[0];`
-      + `if(!v){alert("Ciprio : ouvrez le mode interactif, puis la vue panorama, et recliquez sur ce favori.");return;}`
+      + `var v=[].slice.call(document.querySelectorAll("video")).map(function(x){return x.currentSrc||x.src||""}).filter(function(s){return s.indexOf(${JSON.stringify(std ? "/standard/" : "/panorama/")})>=0})[0];`
+      + `if(!v){alert(${JSON.stringify(std ? "Ciprio : lancez la vidéo du match (pas la vue panorama), puis recliquez sur ce favori." : "Ciprio : ouvrez le mode interactif, puis la vue panorama, et recliquez sur ce favori.")});return;}`
       + `v=v.split("#")[0];try{navigator.clipboard.writeText(v)}catch(e){}`
-      + `var w=window.open(A+"#/match/"+M+"/panorama","ciprio-panorama");`
+      + `var w=window.open(A+"#/match/"+M+${JSON.stringify(std ? "/video" : "/panorama")},"ciprio-panorama");`
       + `if(!w){alert("Ciprio : autorisez l'ouverture de la fenêtre Ciprio, puis recliquez.");return;}`
-      + `var n=0,t=setInterval(function(){if(++n>240||w.closed){clearInterval(t);return;}try{w.postMessage({type:"ciprio-panorama",match:M,url:v,page:location.href},O)}catch(e){}},500);`
+      + `var n=0,t=setInterval(function(){if(++n>240||w.closed){clearInterval(t);return;}try{w.postMessage({type:${JSON.stringify(std ? "ciprio-video" : "ciprio-panorama")},match:M,url:v,page:location.href},O)}catch(e){}},500);`
       + `window.addEventListener("message",function(e){if(e.origin===O&&e.data&&e.data.type==="ciprio-recu"&&e.data.match===M){clearInterval(t);}});})();`;
     return "javascript:" + encodeURIComponent(code);
   }
@@ -1055,24 +1066,118 @@
   const panoRecus = {};
   window.addEventListener("message", async (e) => {
     const d = e.data;
-    if (!VEO_ORIGINE.test(e.origin) || !d || d.type !== "ciprio-panorama" || typeof d.match !== "string") return;
-    const mm = location.hash.match(/^#\/match\/([0-9a-f-]{36})\/panorama$/);
-    if (!mm || mm[1] !== d.match || !estFondateur() || !D || !D.matchs) return;
+    if (!VEO_ORIGINE.test(e.origin) || !d || !["ciprio-panorama", "ciprio-video"].includes(d.type) || typeof d.match !== "string") return;
+    const vue = d.type === "ciprio-video" ? "video" : "panorama";
+    const mm = location.hash.match(/^#\/match\/([0-9a-f-]{36})\/(panorama|video)$/);
+    if (!mm || mm[1] !== d.match || mm[2] !== vue || !estFondateur() || !D || !D.matchs) return;
     try { e.source.postMessage({ type: "ciprio-recu", match: d.match }, e.origin); } catch {}
-    if (panoRecus[d.match]) return;
-    panoRecus[d.match] = { attente: 1 };
-    panoRecus[d.match] = await envoyerPanorama(d.match, d.url, d.page);
-    if (location.hash === "#/match/" + d.match + "/panorama") panoramaView(d.match, panoRecus[d.match]);
+    const cle = vue + d.match;
+    if (panoRecus[cle]) return;
+    panoRecus[cle] = { attente: 1 };
+    panoRecus[cle] = vue === "video" ? await envoyerVideo(d.match, d.url) : await envoyerPanorama(d.match, d.url, d.page);
+    if (location.hash === `#/match/${d.match}/${vue}`) panoramaView(d.match, panoRecus[cle], vue);
   });
-  function panoramaView(id, r) {
-    const m = D.matchs.find((x) => x.id === id);
+  function panoramaView(id, r, vue = "panorama") {
+    const m = D.matchs.find((x) => x.id === id), v = vue === "video";
     const corps = !estFondateur() ? `<p>${T("Trial reserved for the founder.", "Essai réservé au fondateur.")}</p>`
       : !r || r.attente ? `<p>${T("Waiting for the Ciprio bookmark… Leave this window open.", "En attente du favori Ciprio… Laissez cette fenêtre ouverte.")}</p>`
-      : r.ok ? `<div class="callout"><p><b>${T("Panorama received, Ciprio downloads it.", "Panorama reçu, Ciprio le télécharge.")}</b> ${T("You can close this window.", "Vous pouvez fermer cette fenêtre.")}</p></div>`
+      : r.ok ? `<div class="callout"><p><b>${v ? T("Video received, Ciprio downloads it.", "Vidéo reçue, Ciprio la télécharge.") : T("Panorama received, Ciprio downloads it.", "Panorama reçu, Ciprio le télécharge.")}</b> ${T("You can close this window.", "Vous pouvez fermer cette fenêtre.")}</p></div>`
       : `<div class="callout err"><p><b>${T("Not received.", "Pas reçu.")}</b> ${esc(r.err)}</p></div>`;
     view.innerHTML = `<a class="back" href="#/match/${id}">← ${esc(m ? m.titre : T("Match", "Match"))}</a>
-      <div class="co-head"><div><span class="label">${T("Trial · Veo panorama", "Essai · panorama Veo")}</span><h1>${T("Panorama for Ciprio", "Panorama pour Ciprio")}</h1></div></div>
+      <div class="co-head"><div><span class="label">${v ? T("Trial · Veo video", "Essai · vidéo Veo") : T("Trial · Veo panorama", "Essai · panorama Veo")}</span><h1>${v ? T("Video for Ciprio", "Vidéo pour Ciprio") : T("Panorama for Ciprio", "Panorama pour Ciprio")}</h1></div></div>
       <div class="co-card" style="max-width:760px">${corps}</div>`;
+  }
+
+  // ================================================================ MOTEUR SUR MODAL : ESSAI (fondateur, 05/12/2026)
+  // Parcours complet sans Claude (contrat ciprio-lab/CONTRAT_SITE_MODAL.md) : vidéo (favori Veo « standard » ou dépôt
+  // par morceaux de 16 Mo, reprise possible) -> brouillon (~2 h) -> pointage (app/brouillon.html) -> suivi -> vidéo de
+  // contrôle. Chaque lancement de calcul est payant : réservé au fondateur (l'API le vérifie aussi) et confirmé.
+  const MOT = () => window.CIPRIO_MOTEUR;
+  const MORCEAU = 16 * 2 ** 20;
+  const videoOk = (u) => typeof u === "string" && /^https:\/\/[a-z0-9.-]*veocdn\.com\//.test(u) && u.includes("/standard/") && u.length < 4000;
+  async function envoyerVideo(id, url) {
+    if (!videoOk(url)) return { ok: false, err: T("This isn't the address of a Veo match video (standard view).", "Ce n'est pas l'adresse d'une vidéo de match Veo (vue standard).") };
+    try { await MOT().appel("/video", { method: "POST", corps: { match_id: id, url: url.split("#")[0] } }); }
+    catch (x) { return { ok: false, err: x.message }; }
+    await charger();
+    return { ok: true };
+  }
+  function moteurBloc(m) {
+    const a = m.avance || {}, enCours = a.etat === "en cours" && !m.echec, V = m.video || {};
+    const barre = m.avance ? `<div class="callout ${m.echec ? "err" : "info"}" style="margin-top:12px"><p><b>${m.echec ? T("Stopped.", "Arrêté.") : enCours ? T("In progress.", "En cours.") : T("Last step:", "Dernière étape :")}</b> ${esc(a.etape || "")}${enCours ? ` — ${Math.floor((a.part || 0) * 100)} %` : ""}</p>${enCours ? `<div class="bar" style="margin-top:8px"><i style="width:${Math.floor((a.part || 0) * 100)}%"></i></div>` : ""}</div>` : "";
+    let etape = "";
+    if (m.etat === "cree" && !enCours) etape = `<h3 class="flabel" style="margin-top:14px">${T("1. The match video", "1. La vidéo du match")}</h3>
+        <div class="fav-row"><span class="small">${T("Veo: drag this button into the bookmarks bar, start the match video on Veo (not the panorama), then click it:", "Veo : glissez ce bouton dans la barre de favoris, lancez la vidéo du match sur Veo (pas la vue panorama), puis cliquez dessus :")}</span>
+          <a class="btn btn-ink btn-sm" href="${favoriCode(m.id, "standard")}" onclick="return false" title="${T("Drag me to the bookmarks bar", "Glissez-moi dans la barre de favoris")}">Ciprio vidéo · ${esc(m.titre)}</a>${V.lien ? ` <a class="btn btn-line btn-sm" href="${esc(V.lien)}" target="_blank" rel="noopener noreferrer">${T("Open on Veo ↗", "Ouvrir sur Veo ↗")}</a>` : ""}</div>
+        <details style="margin-top:8px"><summary class="small">${T("Paste the video address instead", "Coller plutôt l'adresse de la vidéo")}</summary>
+          <div class="frow" style="margin-top:8px"><div class="field"><input id="motColle" type="password" autocomplete="off" spellcheck="false" placeholder="https://…veocdn.com/…/standard/…"></div>
+          <div class="field"><button class="btn btn-ink btn-sm" id="motLien" type="button">${T("Send", "Envoyer")}</button></div></div></details>
+        <div class="frow" style="margin-top:10px"><div class="field"><label for="motFich">${T("Or upload the video file", "Ou déposez le fichier vidéo")}</label><input id="motFich" type="file" accept="video/*"></div>
+          <div class="field"><button class="btn btn-line btn-sm" id="motDepot" type="button" style="margin-top:22px">${T("Upload", "Déposer")}</button></div></div>`;
+    else if (m.etat === "video_recue" && !enCours) etape = `<h3 class="flabel" style="margin-top:14px">${T("2. The draft", "2. Le brouillon")}</h3>
+        <p class="small" style="margin:6px 0 10px">${aTerrain(m) ? T("Ciprio prepares the images to point (about 2 h of computing, paid).", "Ciprio prépare les images à pointer (environ 2 h de calcul, payant).") + " " + esc(terrainDims(V.terrain)) : T("Choose the exact pitch first: its size is used by the draft.", "Choisissez d'abord le terrain exact : ses dimensions servent au brouillon.")}</p>
+        ${aTerrain(m) ? `<button class="btn btn-ink btn-sm" id="motBrouillon" type="button">${m.echec ? T("Restart the draft", "Relancer le brouillon") : T("Start the draft", "Lancer le brouillon")}</button>` : `<a class="btn btn-ink btn-sm" href="#/match/${m.id}/terrain">${T("Choose the pitch →", "Choisir le terrain →")}</a>`}`;
+    else if (m.etat === "a_pointer") etape = `<h3 class="flabel" style="margin-top:14px">${T("3. Pointing, then tracking", "3. Le pointage, puis le suivi")}</h3>
+        <div class="co-actions" style="margin-top:8px"><a class="btn btn-ink btn-sm" href="/app/brouillon?match=${m.id}">${T("Point the markings →", "Pointer les repères →")}</a>
+          <button class="btn btn-line btn-sm" id="motSuivre" type="button">${T("Pointing finished: start the tracking", "Pointage fini : lancer le suivi")}</button></div>`;
+    else if (m.etat === "calcul" && m.echec) etape = `<button class="btn btn-line btn-sm" id="motSuivre" type="button" style="margin-top:12px">${T("Restart the tracking", "Relancer le suivi")}</button>`;
+    else if (m.etat === "termine") etape = `<h3 class="flabel" style="margin-top:14px">${T("4. Result", "4. Résultat")}</h3>
+        <button class="btn btn-ink btn-sm" id="motResultat" type="button">${T("Show the check video", "Voir la vidéo de contrôle")}</button><div id="motVideo" style="margin-top:12px"></div>`;
+    return `<div class="co-card" style="margin-bottom:18px"><div class="card-h"><div><span class="label">${T("Trial · founder only", "Essai · fondateur seulement")}</span><h2>${T("Computing on Modal", "Calcul sur Modal")}</h2></div></div>
+        ${barre}${etape}<p class="form-msg" id="motMsg" role="status"></p></div>`;
+  }
+  async function deposer(m, fichier, dire) {
+    const total = Math.ceil(fichier.size / MORCEAU), sig = `${fichier.name}|${fichier.size}|${fichier.lastModified}`, cle = "ciprio-depot-" + m.id;
+    let deja = new Set();
+    try { if (localStorage.getItem(cle) === sig) deja = new Set((await MOT().appel("/video/etat/" + m.id)).recus || []); localStorage.setItem(cle, sig); } catch {}
+    for (let n = 0; n < total; n++) {
+      if (deja.has(n)) continue;
+      const corps = fichier.slice(n * MORCEAU, Math.min(fichier.size, (n + 1) * MORCEAU));
+      for (let essai = 0; ; essai++) {
+        try { await MOT().appel(`/video/morceau?match_id=${m.id}&n=${n}&total=${total}&taille=${fichier.size}`, { method: "POST", corps, type: "application/octet-stream" }); break; }
+        catch (x) { if (essai >= 4 || [400, 401, 403, 413].includes(x.status)) throw x; await new Promise((ok) => setTimeout(ok, 3000 * (essai + 1))); }
+      }
+      dire(T(`Uploading… ${Math.floor(((n + 1) / total) * 100)} % — keep this page open.`, `Envoi… ${Math.floor(((n + 1) / total) * 100)} % — gardez cette page ouverte.`));
+    }
+    dire(T("Assembling the video…", "Assemblage de la vidéo…"));
+    await MOT().appel("/video/fin", { method: "POST", corps: { match_id: m.id, nom: fichier.name, taille: fichier.size } });
+    try { localStorage.removeItem(cle); } catch {}
+    await sb.from("matchs").update({ video: { ...(m.video || {}), type: "fichier", nom: fichier.name, vue: "suivi" } }).eq("id", m.id);
+  }
+  function brancherMoteur(m) {
+    const el = $("motMsg"), dire = (t, k = "") => msg(el, t, k);
+    const lancer = (bouton, question, chemin, corps) => bouton && bouton.addEventListener("click", async () => {
+      if (!confirm(question)) return;
+      bouton.disabled = true; dire(T("Starting…", "Lancement…"));
+      try { await MOT().appel(chemin, { method: "POST", corps }); await charger(); matchView(m.id, "suivi"); }
+      catch (x) { bouton.disabled = false; dire(x.message, "err"); }
+    });
+    lancer($("motBrouillon"), T("Start the draft? About 2 h of paid computing on Modal.", "Lancer le brouillon ? Environ 2 h de calcul payant sur Modal."), "/brouillon", { match_id: m.id });
+    lancer($("motSuivre"), T("Start the tracking with your clicks? Paid computing on Modal (about 30 min).", "Lancer le suivi avec vos clics ? Calcul payant sur Modal (environ 30 min)."), "/suivre", { match_id: m.id });
+    const lien = $("motLien");
+    if (lien) lien.addEventListener("click", async () => {
+      const u = $("motColle").value.trim(); $("motColle").value = "";
+      dire(T("Sending…", "Envoi…"));
+      const r = await envoyerVideo(m.id, u);
+      if (r.ok) matchView(m.id, "suivi"); else dire(r.err, "err");
+    });
+    const dep = $("motDepot");
+    if (dep) dep.addEventListener("click", async () => {
+      const f = $("motFich").files[0];
+      if (!f) return dire(T("Choose the video file.", "Choisissez le fichier vidéo."), "err");
+      dep.disabled = true;
+      try { await deposer(m, f, dire); await charger(); matchView(m.id, "suivi"); }
+      catch (x) { dep.disabled = false; dire(T("Upload stopped: ", "Envoi arrêté : ") + x.message + T(". Click Upload again to resume.", ". Recliquez sur Déposer pour reprendre."), "err"); }
+    });
+    const res = $("motResultat");
+    if (res) res.addEventListener("click", async () => {
+      res.disabled = true;
+      try {
+        const r = await MOT().appel("/resultat/" + m.id);
+        if (!r.pret || !r.video) { res.disabled = false; return dire(T("The check video isn't ready yet.", "La vidéo de contrôle n'est pas encore prête.")); }
+        $("motVideo").innerHTML = `<video controls preload="metadata" style="width:100%;border-radius:10px;background:#000" src="${esc(MOT().API + r.video)}"></video>`;
+      } catch (x) { res.disabled = false; dire(x.message, "err"); }
+    });
   }
 
   async function terrainView(id) {
@@ -1633,10 +1738,11 @@
     if (ms) return parametresView(ms[1]);
     const mp = h.match(/^\/plan\/(nouveau|[0-9a-f-]{36})$/);
     if (mp) return planView(mp[1]);
-    const mm = h.match(/^\/match\/([0-9a-f-]{36})(?:\/(suivi|plan|rapport|infos|terrain|veo|panorama))?$/);
+    const mm = h.match(/^\/match\/([0-9a-f-]{36})(?:\/(suivi|plan|rapport|infos|terrain|veo|panorama|video))?$/);
     if (mm && mm[2] === "terrain") return terrainView(mm[1]);
     if (mm && mm[2] === "veo") return veoView(mm[1]);
-    if (mm && mm[2] === "panorama") return panoramaView(mm[1], panoRecus[mm[1]] || null);
+    if (mm && mm[2] === "panorama") return panoramaView(mm[1], panoRecus["panorama" + mm[1]] || null);
+    if (mm && mm[2] === "video") return panoramaView(mm[1], panoRecus["video" + mm[1]] || null, "video");
     if (mm) return matchView(mm[1], mm[2] || "suivi");
     return accueilView();
   }

@@ -1,0 +1,340 @@
+<!doctype html>
+<!-- FICHIER GÉNÉRÉ par tools/porter_brouillon.py depuis ciprio-lab/brouillon_page.html : ne pas modifier ici. -->
+<html lang="fr"><head><meta charset="utf-8"><meta name="robots" content="noindex,nofollow"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Essai du brouillon</title>
+<style>
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:#0b0d0c;color:#fafaf9;font:15px/1.45 "Segoe UI",system-ui,sans-serif}
+button{font:inherit;color:inherit;background:#1a1e1c;border:1px solid #39403c;border-radius:7px;padding:8px 14px;cursor:pointer}
+button:hover{border-color:#8b948f}button:focus-visible{outline:2px solid #12a150;outline-offset:2px}
+button.vert{background:#0f8a45;border-color:#0f8a45;font-weight:600}button.ambre{color:#ffc069;border-color:#7a5520}button:disabled{opacity:.35;cursor:default}
+.doux{color:#a3aca7}
+#accueil,#bilan{max-width:860px;margin:0 auto;padding:40px 20px}
+h1{font-size:1.7rem;margin:0 0 10px}
+.m{display:flex;gap:16px;align-items:center;padding:14px 0;border-top:1px solid #262b28}.m div{flex:1;min-width:0}.m b{font-size:1.05rem}
+#matchs{margin-top:24px}
+.jauge{height:8px;border-radius:4px;background:#262b28;overflow:hidden;margin-top:8px}.jauge i{display:block;height:100%;background:#12a150;border-radius:4px;transition:width .6s}
+.alerte{color:#ffc069}#verif{background:#2b2110;border:1px solid #7a5520;border-radius:8px;padding:12px 14px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}#verif span{flex:1;min-width:260px}
+#bulle{position:fixed;right:16px;top:16px;z-index:9;background:#0f8a45;padding:12px 16px;border-radius:8px;max-width:340px}
+#travail{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:14px;padding:12px;height:100vh}
+#gauche{display:flex;flex-direction:column;min-width:0;gap:10px;min-height:0}
+#tete{display:flex;gap:12px;align-items:center;flex-wrap:wrap}#tete b{font-size:1.02rem}#tete .fin{margin-left:auto;display:flex;gap:8px}
+#zone{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;background:#000;border-radius:8px;overflow:hidden}
+canvas#cv{cursor:crosshair;display:block}
+#barre{display:flex;gap:12px;align-items:center;flex-wrap:wrap;background:#141816;border-radius:8px;padding:10px 14px}
+#quoi{flex:1;min-width:240px;font-size:1.15rem;font-weight:600;color:#f5a524}
+#droite{overflow:auto;display:flex;flex-direction:column;gap:12px}
+#loupe{width:100%;aspect-ratio:1;background:#000;border-radius:8px;display:block}
+#schema{width:100%;background:#173d27;border-radius:8px;display:block;flex:none}
+#schema circle[data-k]{cursor:pointer}
+#liste{display:flex;flex-direction:column;gap:5px}
+#liste button{text-align:left;padding:6px 10px;font-size:.88rem}
+#liste .fait{color:#69d394;border-color:#1f5a38}#liste .cour{border-color:#f5a524;color:#f5a524}
+.num{font-variant-numeric:tabular-nums}
+table{border-collapse:collapse;margin:18px 0}td{padding:7px 24px 7px 0;border-top:1px solid #262b28}
+#err{position:fixed;left:12px;bottom:12px;background:#a42b2f;padding:10px 14px;border-radius:8px}
+@media(max-width:900px){#travail{grid-template-columns:1fr;height:auto}#zone{height:60vh;flex:none}}
+</style></head><body>
+<section id="accueil"><h1>Essai du brouillon : à vous de pointer</h1>
+<p class="doux">Quand un match est prêt, prenez environ 5 minutes pour pointer ses images. Cliquez les repères demandés. Vous ne pouvez pas en pointer un ? Cliquez « Pas net » si l'image est trop floue pour le voir, ou « Pas sur l'image » s'il n'y est pas : Ciprio le calculera avec vos autres points. Quelqu'un est devant ? Pointez à travers si vous savez où se trouve le repère. Tout est enregistré.</p>
+<button id="prevenir" hidden>Me prévenir quand un match est prêt</button>
+<div id="matchs"></div></section>
+
+<main id="travail" hidden>
+ <div id="gauche">
+  <div id="tete"><b id="titre"></b><span id="ou" class="doux num"></span><span id="temps" class="doux num"></span>
+   <span class="fin"><button id="flou"></button><button id="quitter">Tous les matchs</button></span></div>
+  <div id="verif" role="alert" hidden><span id="vtexte"></span><button id="vgarde">C'est bien là, je le garde</button><button id="vrefait" class="vert">Je repointe</button></div>
+  <div id="zone"><canvas id="cv"></canvas></div>
+  <div id="barre"><span id="quoi" aria-live="polite"></span>
+   <button id="pasnet" class="ambre">Pas net</button><button id="absent" class="ambre">Pas sur l'image</button><button id="effacer">Effacer le point</button>
+   <button id="av" aria-label="Image précédente">←</button><button id="ap" aria-label="Image suivante">→</button><button id="suite" class="vert"></button></div>
+ </div>
+ <aside id="droite"><canvas id="loupe" width="270" height="270"></canvas>
+  <div id="liste"></div>
+  <svg id="schema" viewBox="-4 -4 113 82" role="img" aria-label="Schéma du terrain"></svg>
+  <small class="doux">Vous voyez un autre repère sur cette image ? Choisissez-le sur le schéma, puis cliquez dessus dans l'image. Pour déplacer un point, faites-le glisser.</small></aside>
+</main>
+
+<section id="bilan" hidden><h1 id="btitre"></h1><table id="btab"></table><p id="bpv" class="doux"></p>
+<button id="bmatchs" class="vert">Match suivant</button> <button id="brevoir">Revoir mes points</button></section>
+<div id="bulle" role="status" hidden></div>
+<div id="err" role="alert" hidden>Enregistrement impossible : le serveur ne répond pas. Laissez cette page ouverte et prévenez Claude.</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="/assets/app/commun.js"></script>
+<script src="/assets/app/moteur.js"></script>
+<script>window.CIPRIO_NOMS = ["Coin gauche, fond", "Coin gauche, près", "Surface G : ligne de but, fond", "Surface G : ligne de but, près", "Surface G : angle, fond", "Surface G : angle, près", "Petite surface G : ligne de but, fond", "Petite surface G : ligne de but, près", "Petite surface G : angle, fond", "Petite surface G : angle, près", "Point de penalty G", "Arc G : haut", "Arc G : bas", "Médiane : touche du fond", "Médiane : touche proche", "Point central", "Rond central : fond", "Rond central : près", "Rond central : gauche", "Rond central : droite", "Coin droit, fond", "Coin droit, près", "Surface D : ligne de but, fond", "Surface D : ligne de but, près", "Surface D : angle, fond", "Surface D : angle, près", "Petite surface D : ligne de but, fond", "Petite surface D : ligne de but, près", "Petite surface D : angle, fond", "Petite surface D : angle, près", "Point de penalty D", "Arc D : haut", "Arc D : bas", "Médiane : point le plus bas visible"];</script>
+<script src="/assets/app/brouillon-pont.js"></script>
+<script>
+const $ = (i) => document.getElementById(i), mmss = (s) => { s = Math.round(s); return `${Math.floor(s / 60)} min ${String(s % 60).padStart(2, "0")}`; };
+let D, M, S, idx = 0, sel = null, im = new Image(), pret = false, glisse = null, souris = null, dernier = 0, top0 = 0;
+const N = (k) => D.noms[k].replace(/ G( |$)/, " gauche$1").replace(/ D( |$)/, " droite$1");
+
+// ---- un repère est demandé sur UNE image ; « pas net » ou « pas sur l'image » : le calcul prend le relais (pas d'image
+// de secours : elle est rarement plus nette ; fondateur, 01/12/2026). S.pasvu = impossible à pointer, S.raison = pourquoi
+const place = (k) => Object.keys(S.points).find((f) => S.points[f][k]);
+const vus = (k) => S.pasvu[k] || [];
+function cible(k) {
+  if (+k === 33 && (place(14) || cible(14) !== null)) return null;      // 33 : seulement si 14 n'est visible nulle part
+  return M.ordre[k] && !vus(k).length ? M.ordre[k][0] : null;
+}
+const attendus = (a) => Object.keys(M.ordre).filter((k) => !place(k) && cible(k) === a).map(Number);
+const faits = (a) => Object.keys(S.points[M.images[a].f] || {}).map(Number);
+const reste = () => Object.keys(M.ordre).filter((k) => !place(k) && cible(k) !== null).length;
+
+// ---- enregistrement et temps actif
+let file = Promise.resolve();
+function garder(action, k) {
+  if (action) S.journal.push({ h: Date.now(), s: Math.round(S.actif), action, k, f: M.images[idx].f });
+  const corps = JSON.stringify(S), id = M.id;
+  M.clics = S;
+  file = file.then(async () => {
+    for (;;) {                                                           // jamais de clic perdu : on réessaie
+      try {
+        const r = await fetch("/api/clics/" + id, { method: "POST", body: corps });
+        if (!r.ok) throw new Error(r.status);
+        $("err").hidden = true; return;
+      } catch { $("err").hidden = false; await new Promise((z) => setTimeout(z, 2000)); }
+    }
+  });
+}
+const bouge = () => { dernier = performance.now(); };
+for (const e of ["mousemove", "mousedown", "keydown"]) addEventListener(e, bouge);
+setInterval(() => {
+  const t = performance.now(), dt = (t - top0) / 1000; top0 = t;
+  if (!S || S.fin || $("travail").hidden || document.hidden || t - dernier > 60000 || dt > 5) return;
+  const f = M.images[idx].f;
+  S.actif += dt; S.parImage[f] = (S.parImage[f] || 0) + dt;
+  $("temps").textContent = mmss(S.actif);
+}, 500);
+
+// ---- dessin
+const LIGNES = [[0, 2, 6, 7, 3, 1], [20, 22, 26, 27, 23, 21], [0, 13, 20], [1, 14, 21], [13, 16, 15, 17, 33, 14], [2, 4], [3, 5], [4, 11, 12, 5], [6, 8], [7, 9], [8, 9],
+  [22, 24], [23, 25], [24, 31, 32, 25], [26, 28], [27, 29], [28, 29]];
+const P = () => (S.points[M.images[idx].f] ||= {});
+const px = (v, c) => [v[0] * c.width, v[1] * c.height];
+// un trait orange s'efface ENTIÈREMENT et peu à peu quand la souris s'en approche (on voit la vraie ligne blanche en
+// dessous, par exemple pour pointer l'arc sur la ligne de surface), et revient quand elle s'éloigne (fondateur, 01/12/2026)
+// entier à plus de 10 % de la largeur de l'image (60 à 150 px), invisible tout près (un cinquième de cette distance)
+function visible(q, m, w) {
+  if (!m) return 1;
+  const LOIN = Math.min(150, Math.max(60, w / 10)), PRES = LOIN / 5;
+  let d = Infinity;
+  for (let i = 1; i < q.length; i++) {
+    const [x, y] = q[i - 1], u = q[i][0] - x, v = q[i][1] - y, t = Math.min(1, Math.max(0, ((m[0] - x) * u + (m[1] - y) * v) / (u * u + v * v || 1)));
+    d = Math.min(d, Math.hypot(m[0] - x - t * u, m[1] - y - t * v));
+  }
+  return Math.min(1, Math.max(0, (d - PRES) / (LOIN - PRES)));
+}
+let aRedessiner = false;
+const redessine = () => { if (!aRedessiner) { aRedessiner = true; requestAnimationFrame(() => { aRedessiner = false; dessine(); }); } };
+function dessine() {
+  const c = $("cv"), g = c.getContext("2d");
+  if (!pret) { g.clearRect(0, 0, c.width, c.height); return; }           // jamais l'ancienne image avec les nouveaux repères
+  const z = $("zone").getBoundingClientRect(), r = Math.min(z.width / im.naturalWidth, z.height / im.naturalHeight), e = devicePixelRatio || 1;
+  if (!z.width) return;
+  c.style.width = im.naturalWidth * r + "px"; c.style.height = im.naturalHeight * r + "px";
+  c.width = Math.round(im.naturalWidth * r * e); c.height = Math.round(im.naturalHeight * r * e);
+  const p = P();
+  g.drawImage(im, 0, 0, c.width, c.height);
+  // traits orange : seulement entre des repères POINTÉS d'une même ligne ; ils suivent le point qu'on déplace
+  g.strokeStyle = "#ff8a00"; g.lineWidth = 1.5 * e;
+  for (const l of LIGNES) {
+    const q = l.filter((k) => p[k]).map((k) => px(p[k], c));
+    if (q.length > 1) {
+      g.globalAlpha = visible(q.map((v) => [v[0] / e, v[1] / e]), souris && [souris[0] * c.width / e, souris[1] * c.height / e], c.width / e);
+      g.beginPath(); q.forEach((v, i) => (i ? g.lineTo(...v) : g.moveTo(...v))); g.stroke();
+    }
+  }
+  g.globalAlpha = 1;
+  for (const k in p) {
+    const [x, y] = px(p[k], c);
+    g.strokeStyle = g.fillStyle = +k === sel ? "#f5a524" : "#2fe07f"; g.lineWidth = 2 * e;
+    g.beginPath(); g.arc(x, y, 6 * e, 0, 7); g.stroke();
+    g.beginPath(); g.arc(x, y, 1.5 * e, 0, 7); g.fill();
+  }
+  loupe();
+}
+function loupe() {
+  const g = $("loupe").getContext("2d"); g.fillStyle = "#000"; g.fillRect(0, 0, 270, 270);
+  if (!souris || !pret) return;
+  const w = im.naturalWidth / 24, x = souris[0] * im.naturalWidth, y = souris[1] * im.naturalHeight;
+  g.drawImage(im, x - w / 2, y - w / 2, w, w, 0, 0, 270, 270);
+  g.strokeStyle = "#f5a524"; g.beginPath(); g.moveTo(135, 105); g.lineTo(135, 165); g.moveTo(105, 135); g.lineTo(165, 135); g.stroke();
+}
+function schema() {
+  const L = 105, b = [[0, 0], [0, 68], [0, 13.84], [0, 54.16], [16.5, 13.84], [16.5, 54.16], [0, 24.84], [0, 43.16], [5.5, 24.84], [5.5, 43.16], [11, 34], [16.5, 26.69], [16.5, 41.31]];
+  const pts = [...b, [52.5, 0], [52.5, 68], [52.5, 34], [52.5, 24.85], [52.5, 43.15], [43.35, 34], [61.65, 34], ...b.map(([x, y]) => [L - x, y]), [52.5, 61]];
+  $("schema").innerHTML = `<g fill="none" stroke="#ffffffa0" stroke-width=".5"><rect width="105" height="68"/><path d="M52.5 0V68M0 13.84H16.5V54.16H0M0 24.84H5.5V43.16H0M105 13.84H88.5V54.16H105M105 24.84H99.5V43.16H105M16.5 26.69A9.15 9.15 0 0 1 16.5 41.31M88.5 26.69A9.15 9.15 0 0 0 88.5 41.31"/><circle cx="52.5" cy="34" r="9.15"/></g><text x="52.5" y="75" fill="#fff" font-size="4" text-anchor="middle">côté caméra</text>`
+    + pts.map(([x, y], k) => `<circle data-k="${k}" cx="${x}" cy="${y}" r="${k === sel ? 2.4 : 1.6}" fill="${k === sel ? "#f5a524" : place(k) ? "#2fe07f" : "#ffffff80"}"><title>${N(k)}</title></circle>`).join("");
+}
+function montre() {
+  const x = M.images[idx], at = attendus(idx), f = faits(idx), n = reste();
+  if (sel === null && at.length) sel = at[0];
+  $("titre").textContent = M.titre;
+  $("ou").textContent = `Image ${idx + 1} sur ${M.images.length} · encore ${n} repère${n > 1 ? "s" : ""} en tout`;
+  $("temps").textContent = mmss(S.actif);
+  $("quoi").textContent = sel !== null ? (P()[sel] ? "Déjà pointé : " : "Pointez : ") + N(sel) : n ? "Image terminée ✓" : "Tout est fait ✓";
+  $("pasnet").disabled = $("absent").disabled = verif ? !verif.refait : sel === null || !at.includes(sel);
+  $("effacer").disabled = !!verif || sel === null || !P()[sel];
+  $("av").disabled = !!verif || idx === 0; $("ap").disabled = !!verif || idx === M.images.length - 1;
+  $("suite").textContent = n ? "Image suivante" : "Terminer"; $("suite").disabled = !!verif || enCours || at.length > 0;
+  if (verif) $("quoi").textContent = verif.refait ? "Repointez : " + N(verif.k) : "Besoin de vérification";
+  $("flou").textContent = S.signalees.includes(x.f) ? "Image signalée ✓ (annuler)" : "Signaler : image pas nette";
+  $("liste").innerHTML = [...f, ...at].sort((a, b) => a - b).map((k) => `<button data-k="${k}" class="${k === sel ? "cour" : f.includes(k) ? "fait" : ""}">${f.includes(k) ? "✓ " : ""}${N(k)}</button>`).join("");
+  schema(); dessine();
+}
+async function ouvre(a) {
+  idx = a; sel = null; souris = null; pret = false; glisse = null; verif = null; $("verif").hidden = true;
+  const i = im = new Image(); i.src = await CIPRIO_IMG(M.id, M.images[a].f);
+  montre();
+  try { await i.decode(); } catch { if (i === im) $("quoi").textContent = "Cette image ne s'ouvre pas : prévenez Claude."; return; }
+  if (i === im) { pret = true; bouge(); montre(); }
+}
+// prochaine image où il reste quelque chose : vers la droite d'abord, puis on revient
+function suite() {
+  const n = M.images.length;
+  for (let j = 1; j <= n; j++) { const a = (idx + j) % n; if (attendus(a).length) return ouvre(a); }
+  finir();
+}
+// tout est traité : Ciprio vérifie que les points vont ensemble. Un point très loin de sa place attendue : on demande, on ne
+// le déplace jamais
+let enCours = false, verif = null;                                       // verif = { k, f, ressemble, refait }
+async function finir() {
+  if (enCours) return;
+  enCours = true; verif = null; $("verif").hidden = true; $("suite").disabled = true; $("quoi").textContent = "Ciprio vérifie vos points…";
+  const id = M.id;
+  garder(); await file;
+  let r = null;
+  try { const x = await fetch("/api/verifier/" + id, { method: "POST", body: JSON.stringify(S) }); if (x.ok) r = await x.json(); } catch {}
+  enCours = false;
+  if (M.id !== id || $("travail").hidden) return;
+  S.verif = r;
+  if (r && r.length) { garder("à vérifier", r[0].global ? "global" : r[0].k); return clarifier(); }
+  if (!S.fin) { S.fin = new Date().toISOString(); garder("fin"); } else garder();
+  bilan();
+}
+async function clarifier() {
+  const v = { ...S.verif[0], refait: false };
+  if (v.global) { await ouvre(0); verif = v; montreVerif(); return montre(); }
+  await ouvre(M.images.findIndex((x) => x.f === v.f));
+  verif = v; sel = v.k; montreVerif(); montre();
+}
+function montreVerif() {
+  $("verif").hidden = !verif; if (!verif) return;
+  $("vrefait").textContent = verif.global ? "Revoir mes images" : "Je repointe";
+  if (verif.global) $("vtexte").innerHTML = '<b class="alerte">Besoin de vérification.</b> Plusieurs points ne vont pas ensemble : des repères ont peut-être été confondus (gauche et droite, ou fond et près). Revoyez vos images, déplacez les points mal placés, puis cliquez sur « Terminer ».';
+  else $("vtexte").innerHTML = verif.refait ? `Cliquez sur <b>${N(verif.k)}</b> dans l'image. Vous ne pouvez pas ? Choisissez « Pas net » ou « Pas sur l'image ».`
+    : `<b class="alerte">Besoin de vérification.</b> Le point « <b>${N(verif.k)}</b> » (en orange) est très loin de l'endroit attendu${verif.ressemble === null ? "" : `. Il semble être sur « ${N(verif.ressemble)} »`}. Est-ce bien là ?`;
+  $("vgarde").hidden = $("vrefait").hidden = verif.refait;
+}
+$("vgarde").onclick = () => { if (verif.global) { S.confirmeTout = true; garder("tout confirmé"); return finir(); } (S.confirmes ||= []).push({ k: verif.k, f: verif.f, p: P()[verif.k] }); garder("confirmé", verif.k); finir(); };
+$("vrefait").onclick = () => { if (verif.global) { verif = null; montreVerif(); return montre(); } verif.refait = true; montreVerif(); montre(); };
+
+// ---- gestes
+const pos = (e) => { const r = $("cv").getBoundingClientRect(); return [(e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height].map((v) => Math.min(1, Math.max(0, v))); };
+function proche(q) {
+  const r = $("cv").getBoundingClientRect(); let b = null;
+  for (const k in P()) { const v = P()[k], d = Math.hypot((v[0] - q[0]) * r.width, (v[1] - q[1]) * r.height); if (d < 9 && (!b || d < b[0])) b = [d, +k]; }
+  return b && b[1];
+}
+$("cv").onmousedown = (e) => {
+  if (e.button || !pret || enCours) return;
+  const q = pos(e);
+  if (verif) { if (verif.refait) { P()[verif.k] = q; garder("repointé", verif.k); finir(); dessine(); } return; }
+  // un repère choisi et pas encore pointé se pose toujours, même tout près d'un autre point
+  const k = sel !== null && !P()[sel] ? null : proche(q);
+  if (k !== null) { sel = k; glisse = { k, n: 0 }; return montre(); }
+  if (sel === null) return;
+  const g = sel, nouveau = !P()[g];
+  P()[g] = q; garder(!nouveau ? "déplacé" : (M.ordre[g] || []).includes(idx) ? "point" : "point ajouté", g);
+  sel = null; montre();
+};
+addEventListener("mousemove", (e) => {
+  if ($("travail").hidden || !pret) return;
+  if (glisse) { P()[glisse.k] = souris = pos(e); glisse.n++; dessine(); }
+  else if (e.target === $("cv")) { souris = pos(e); redessine(); }
+  else if (souris) { souris = null; redessine(); }                      // souris sortie de l'image : tous les traits reviennent
+});
+addEventListener("mouseup", () => { if (glisse) { if (glisse.n) garder("déplacé", glisse.k); glisse = null; sel = null; montre(); } });
+const choisir = (e) => { const b = e.target.closest("[data-k]"); if (b && !verif && !enCours) { sel = +b.dataset.k; montre(); } };
+$("liste").onclick = choisir; $("schema").onclick = choisir;
+function impossible(raison) {
+  const k = verif ? verif.k : sel, v = !!verif;
+  if (v) { delete P()[k]; verif = null; $("verif").hidden = true; }
+  (S.pasvu[k] ||= []).push(M.images[idx].f); (S.raison ||= {})[k] = raison; garder(raison, k); sel = null; montre();
+  if (v) suite();
+}
+$("pasnet").onclick = () => impossible("pas net"); $("absent").onclick = () => impossible("pas sur l'image");
+$("effacer").onclick = () => { const k = sel; delete P()[k]; garder("effacé", k); montre(); };
+$("flou").onclick = () => { const f = M.images[idx].f, i = S.signalees.indexOf(f); if (i < 0) S.signalees.push(f); else S.signalees.splice(i, 1); garder(i < 0 ? "image signalée" : "signalement annulé"); montre(); };
+$("av").onclick = () => ouvre(idx - 1); $("ap").onclick = () => ouvre(idx + 1); $("suite").onclick = suite;
+addEventListener("keydown", (e) => { if (!$("travail").hidden && e.key === "Delete" && !$("effacer").disabled) $("effacer").click(); });
+new ResizeObserver(() => { if (M && !$("travail").hidden) dessine(); }).observe($("zone"));
+
+// ---- écrans
+const ecran = (i) => { for (const x of ["accueil", "travail", "bilan"]) $(x).hidden = x !== i; scrollTo(0, 0); };
+const ETAT = (m) => (m.etat !== "pret" ? m.etat : m.clics && m.clics.verif && m.clics.verif.length ? "verifier" : m.clics && m.clics.fin ? "pointe" : "pret");
+const RANG = ["verifier", "pret", "en cours", "echec", "attente", "pointe"];
+const TEXTE = {
+  verifier: () => '<span class="alerte">Besoin de vérification</span>',
+  pret: (m) => (m.clics ? "Pointage commencé" : "Prêt à pointer · prenez environ 5 minutes"),
+  pointe: () => "Pointé ✓", attente: () => "En attente", echec: () => '<span class="alerte">La préparation s\'est arrêtée. Prévenez Claude.</span>',
+  "en cours": (m) => `${m.etape} · ${Math.floor(m.part * 100)} %<div class="jauge" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.floor(m.part * 100)}"><i style="width:${m.part * 100}%"></i></div>`,
+};
+const BOUTON = { verifier: () => "Vérifier", pret: (m) => (m.clics ? "Reprendre" : "Commencer"), pointe: () => "Revoir" };
+async function charge() { await file; D = await (await fetch("/api/matchs")).json(); }
+async function accueil() {
+  ecran("accueil");
+  try { await charge(); } catch { $("matchs").textContent = "Le serveur ne répond pas."; return; }
+  if (!$("accueil").hidden) liste();
+}
+function liste() {
+  $("prevenir").hidden = !("Notification" in window) || Notification.permission !== "default";
+  const L = D.matchs.map((m, i) => ({ m, i, e: ETAT(m) })).sort((a, b) => RANG.indexOf(a.e) - RANG.indexOf(b.e) || a.i - b.i);
+  $("matchs").innerHTML = L.map(({ m, i, e }) => `<div class="m"><div><b>${m.titre}</b><br><span class="doux">${m.stade}${m.coachee ? `<br>Équipe coachée : ${m.coachee}` : ""}</span><div class="doux">${TEXTE[e](m)}</div></div>${BOUTON[e] ? `<button class="${e === "pointe" ? "" : "vert"}" data-i="${i}">${BOUTON[e](m)}</button>` : ""}</div>`).join("");
+}
+// avancement des brouillons, mesuré par le moteur ; une notification quand un match devient prêt, même pendant un pointage
+let avant = null;
+async function suivre() {
+  try {
+    const A = await (await fetch("/api/avance")).json(), neufs = avant ? A.filter((a) => a.etat === "pret" && avant[a.id] && avant[a.id] !== "pret") : [];
+    const change = avant && A.some((a) => avant[a.id] !== a.etat);
+    avant = Object.fromEntries(A.map((a) => [a.id, a.etat]));
+    if (D && !$("accueil").hidden) {
+      if (change) await charge(); else for (const a of A) Object.assign(D.matchs.find((m) => m.id === a.id) || {}, a);
+      if (!$("accueil").hidden && (change || A.some((a) => a.etat === "en cours"))) liste();
+    }
+    for (const a of neufs) {
+      const t = `${a.titre} : vous pouvez pointer le match. Prenez environ 5 minutes pour pointer les images.`;
+      $("bulle").textContent = t; $("bulle").hidden = false; setTimeout(() => { $("bulle").hidden = true; }, 12000);
+      if ("Notification" in window && Notification.permission === "granted") new Notification("Votre match est prêt", { body: t });
+    }
+  } catch {}
+}
+$("prevenir").onclick = async () => { await Notification.requestPermission(); liste(); };
+setInterval(suivre, 2000);
+function commence(i) {
+  M = D.matchs[i];
+  S = M.clics || { points: {}, pasvu: {}, signalees: [], journal: [], parImage: {}, actif: 0, debut: new Date().toISOString(), fin: null };
+  top0 = performance.now(); bouge(); ecran("travail");
+  if (S.verif && S.verif.length) clarifier(); else ouvre(Math.max(0, M.images.findIndex((_, a) => attendus(a).length)));
+}
+function bilan() {
+  ecran("bilan");
+  const dem = Object.keys(M.ordre).filter((k) => +k !== 33 || place(33) || S.pasvu[33]), sans = dem.filter((k) => !place(k));
+  const nb = (r) => sans.filter((k) => (S.raison || {})[k] === r).length;
+  const ok = dem.length - sans.length, aj = [...new Set(Object.values(S.points).flatMap((p) => Object.keys(p)))].filter((k) => !dem.includes(k)).length;
+  $("btitre").textContent = `${M.titre} : terminé ✓`;
+  $("btab").innerHTML = [["Repères pointés", `${ok} sur ${dem.length}${aj ? ` (+ ${aj} ajouté${aj > 1 ? "s" : ""})` : ""}`], ["Calculés par Ciprio", sans.length], ["dont pas nets", nb("pas net")], ["dont pas sur l'image", nb("pas sur l'image")],
+    ["Images signalées", S.signalees.length]].map((r) => `<tr><td>${r[0]}</td><td class="num"><b>${r[1]}</b></td></tr>`).join("");
+  $("bpv").textContent = (sans.length ? "À calculer : " + sans.map(N).join(", ") + ". " : "") + (S.verif === null ? "La vérification des points n'a pas marché : prévenez Claude." : "");
+}
+$("matchs").onclick = (e) => { const b = e.target.closest("[data-i]"); if (b) commence(+b.dataset.i); };
+$("quitter").onclick = () => { garder(); accueil(); };
+$("bmatchs").onclick = async () => { try { await charge(); } catch { return accueil(); } const i = D.matchs.findIndex((m) => ["verifier", "pret"].includes(ETAT(m))); if (i < 0) accueil(); else commence(i); };
+$("brevoir").onclick = () => { ecran("travail"); ouvre(0); };
+addEventListener("pagehide", () => { if (M && S && !$("travail").hidden) navigator.sendBeacon("/api/clics/" + M.id, JSON.stringify(S)); });
+accueil();
+</script></body></html>
