@@ -679,6 +679,17 @@ body{background:var(--bg)}
   const TYPE_T = { preparer: "Préparation", recaler_lignes: "Recalage sur les lignes", prevoir: "Repères calculés", completer: "Fin du pointage", apres: "Suivi du match" };
   const ETAT_T = { en_attente: "en attente", en_cours: "en cours", fini: "fini", erreur: "ERREUR" };
   let matchs = [], openMatch = null;
+  // calcul sur Modal (matchs.avance, écrit par le moteur) : arrêté = rouge + raison ; nouvel essai automatique = orange (07/12)
+  function alerteMoteur(x) {
+    const a = x.avance; if (!a || !a.etat) return null;
+    const muet = a.etat === "en cours" && a.h && Date.now() / 1000 - a.h > 900;
+    if (a.etat === "echec" || muet) return { niv: "rouge", etape: a.etape || "Le calcul s'est arrêté",
+      raison: a.raison || (muet ? "plus de nouvelles du moteur depuis " + Math.round((Date.now() / 1000 - a.h) / 60) + " min" : "") };
+    if (a.etat === "en cours" && a.raison) return { niv: "orange", etape: a.etape || "Nouvel essai automatique", raison: a.raison };
+    if (a.etat === "en cours") return { niv: "", etape: (a.etape || "En cours") + (a.part ? " · " + Math.floor(a.part * 100) + " %" : ""), raison: "" };
+    return null;
+  }
+  const COUL = { rouge: "background:#fdecea;box-shadow:inset 4px 0 #c0392b", orange: "background:#fff4e5;box-shadow:inset 4px 0 #d9730d" };
   async function loadMatchs() {
     const [m, p, i, pt, t, w] = await Promise.all([
       sb.from("matchs").select("*").order("cree_le", { ascending: false }),
@@ -690,6 +701,9 @@ body{background:var(--bg)}
     ]);
     if (m.error) { $("m-list").innerHTML = '<tr><td colspan="6" class="form-msg err">Erreur : ' + esc(m.error.message) + "</td></tr>"; return; }
     matchs = m.data;
+    for (const x of matchs) x._al = alerteMoteur(x);
+    const rang = (x) => (x._al && x._al.niv === "rouge" ? 0 : x._al && x._al.niv === "orange" ? 1 : 2);
+    matchs.sort((a, b) => rang(a) - rang(b));          // arrêtés en tête, puis nouveaux essais ; sinon du plus récent au plus ancien
     const prof = Object.fromEntries((p.data || []).map((x) => [x.id, x]));
     const count = (rows) => (rows || []).reduce((o, r) => ((o[r.match_id] = (o[r.match_id] || 0) + 1), o), {});
     const nImg = count(i.data), nPt = count(pt.data);
@@ -697,7 +711,7 @@ body{background:var(--bg)}
     const derniere = {}; for (const x of taches) if (!derniere[x.match_id]) derniere[x.match_id] = x;
     const aPointer = matchs.filter((x) => x.etat === "a_pointer").length;
     $("k-matchs").textContent = matchs.length;
-    $("k-matchs-d").textContent = matchs.filter((x) => x.etat === "termine").length + " terminés, " + matchs.filter((x) => x.etat === "erreur").length + " en erreur";
+    $("k-matchs-d").textContent = matchs.filter((x) => x.etat === "termine").length + " terminés, " + matchs.filter((x) => x.etat === "erreur" || (x._al && x._al.niv === "rouge")).length + " en erreur";
     $("k-apointer").textContent = aPointer;
     $("match-count").textContent = aPointer ? aPointer : "";
     const pont = (w.data || [])[0];
@@ -705,10 +719,11 @@ body{background:var(--bg)}
     $("k-pont").textContent = vivant ? "En marche" : "Arrêté";
     $("k-pont-d").textContent = pont ? pont.nom + " · vu " + short(pont.vu_le) : "jamais lancé (python pont_site.py ecouter)";
     $("m-list").innerHTML = matchs.length ? matchs.map((x) => {
-      const c = prof[x.coach_id] || {}, d = derniere[x.id];
-      return `<tr class="m-row" data-id="${x.id}" style="cursor:pointer"><td>${esc(short(x.cree_le))}</td><td><b>${esc(x.titre)}</b>${x.dossier_moteur ? '<br><span class="muted adm-small">' + esc(x.dossier_moteur) + "</span>" : ""}</td>
+      const c = prof[x.coach_id] || {}, d = derniere[x.id], al = x._al;
+      const alT = al ? `<br><b style="color:${al.niv === "rouge" ? "#c0392b" : al.niv === "orange" ? "#a8540a" : "inherit"}">${esc(al.etape)}</b>${al.raison ? '<br><span class="adm-small" style="color:' + (al.niv === "rouge" ? "#c0392b" : "#a8540a") + '">Raison : ' + esc(al.raison) + "</span>" : ""}` : "";
+      return `<tr class="m-row" data-id="${x.id}" style="cursor:pointer;${al ? COUL[al.niv] || "" : ""}"><td>${esc(short(x.cree_le))}</td><td><b>${esc(x.titre)}</b>${x.dossier_moteur ? '<br><span class="muted adm-small">' + esc(x.dossier_moteur) + "</span>" : ""}</td>
         <td>${esc(c.nom || "")}${c.club ? " · " + esc(c.club) : ""}<br><span class="muted adm-small">${esc(c.email || "")}</span></td>
-        <td>${esc(ETAT_M[x.etat] || x.etat)}${x.message ? '<br><span class="muted adm-small">' + esc(x.message) + "</span>" : ""}</td>
+        <td>${esc(ETAT_M[x.etat] || x.etat)}${x.message ? '<br><span class="muted adm-small">' + esc(x.message) + "</span>" : ""}${alT}</td>
         <td>${nPt[x.id] || 0} / ${nImg[x.id] || 0}</td>
         <td>${d ? esc(TYPE_T[d.type] || d.type) + " · " + esc(ETAT_T[d.etat] || d.etat) + '<br><span class="muted adm-small">' + esc(short(d.cree_le)) + "</span>" : "–"}</td></tr>`;
     }).join("") : "<tr><td colspan='6' class='muted'>Aucun match pour l'instant.</td></tr>";
