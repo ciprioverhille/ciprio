@@ -1123,7 +1123,8 @@
     else if (m.etat === "calcul" && m.echec) etape = `<button class="btn btn-line btn-sm" id="motSuivre" type="button" style="margin-top:12px">${T("Restart the tracking", "Relancer le suivi")}</button>`;
     else if (m.etat === "termine") etape = `<h3 class="flabel" style="margin-top:14px">${T("4. Result", "4. Résultat")}</h3>
         <button class="btn btn-ink btn-sm" id="motResultat" type="button">${T("Show the check video", "Voir la vidéo de contrôle")}</button><div id="motVideo" style="margin-top:12px"></div>`;
-    return `<div class="co-card" style="margin-bottom:18px"><div class="card-h"><div><span class="label">${T("Trial · founder only", "Essai · fondateur seulement")}</span><h2>${T("Computing on Modal", "Calcul sur Modal")}</h2></div></div>
+    return `<div class="co-card" style="margin-bottom:18px"><div class="card-h"><div><span class="label">${T("Trial · founder only", "Essai · fondateur seulement")}</span><h2>${T("Computing on Modal", "Calcul sur Modal")}</h2></div>
+          <a class="btn btn-line btn-sm" href="#/match/${m.id}/joueurs">${T("Name my players at kick-off →", "Nommer mes joueurs à l'engagement →")}</a></div>
         ${barre}${etape}<p class="form-msg" id="motMsg" role="status"></p></div>`;
   }
   async function deposer(m, fichier, dire) {
@@ -1178,6 +1179,75 @@
         $("motVideo").innerHTML = `<video controls preload="metadata" style="width:100%;border-radius:10px;background:#000" src="${esc(MOT().API + r.video)}"></video>`;
       } catch (x) { res.disabled = false; dire(x.message, "err"); }
     });
+  }
+
+  // ================================================================ JOUEURS À L'ENGAGEMENT (fondateur, 07/12/2026)
+  // « En ayant renseigné la composition d'équipe au préalable, il ne reste qu'à sélectionner un joueur pour chaque
+  // personne, accompagné d'un numéro. » 1) titulaires du match (matchs.titulaires), cochés dans l'effectif ;
+  // 2) sur l'image d'engagement (juste avant le coup d'envoi), une boîte par personne de l'équipe du coach : le coach
+  // choisit un joueur ou « pas un joueur ». Enregistré au fil de l'eau dans pointage_joueurs (match, boîte -> joueur).
+  // Boîtes et image : GET /engagement/{id} du moteur (format : ciprio-lab/CONTRAT_SITE_MODAL.md). En local seulement,
+  // un exemple posé dans _local/engagement/<match>/ (jamais dans git) passe avant le moteur. ESSAI réservé au fondateur.
+  const LOCAL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+  async function chargerEngagement(id) {
+    if (LOCAL) {
+      try { const r = await fetch(`/_local/engagement/${id}/engagement_boites.json`, { cache: "no-store" }); if (r.ok) { const E = await r.json(); return { E, img: `/_local/engagement/${id}/${E.image}` }; } } catch {}
+    }
+    const E = await MOT().appel("/engagement/" + id);
+    const img = await MOT().image(id, E.image || "engagement.jpg");
+    if (!img) throw new Error(T("image unavailable", "image indisponible"));
+    return { E, img };
+  }
+  async function joueursView(id) {
+    const m = D.matchs.find((x) => x.id === id);
+    if (!m) { view.innerHTML = `<a class="back" href="#/videos">← ${T("Videos", "Vidéos")}</a>${vide("", T("Match not found", "Match introuvable"), "")}`; return; }
+    if (!estFondateur()) { location.hash = `#/match/${id}`; return; }
+    const actifs = D.joueurs.filter((j) => j.actif), nomJ = CIPRIO_JOUEURS.nomJ;
+    const parNum = (a, b) => (a.numero ?? 999) - (b.numero ?? 999) || String(a.nom).localeCompare(String(b.nom));
+    const sauve = Array.isArray(m.titulaires) && m.titulaires.length > 0;
+    // pas encore de titulaires : on part de la composition du plan de jeu de ce match
+    const TIT = new Set((sauve ? m.titulaires : ((m.plan || {}).composition || []).filter(Boolean)).filter((x) => actifs.some((j) => j.id === x)));
+    view.innerHTML = `<a class="back" href="#/match/${m.id}">← ${esc(m.titre)}</a>
+      <div class="co-head"><div><span class="label">${T("Trial · founder only", "Essai · fondateur seulement")}</span><h1>${T("Your players at kick-off", "Vos joueurs à l'engagement")}</h1>
+        <p>${T("Ciprio follows each player from the kick-off. Tell it who is who, as you pointed the pitch markings.", "Ciprio suit chaque joueur à partir de l'engagement. Dites-lui qui est qui, comme vous avez pointé les repères du terrain.")}</p></div></div>
+      <div class="co-card" style="margin-bottom:18px"><div class="card-h"><div><span class="label">${T("Step 1", "Étape 1")}</span><h2>${T("Starters of this match", "Titulaires de ce match")}</h2></div>
+          <button class="btn btn-line btn-sm" id="titAjout" type="button">${T("+ Register a player", "+ Inscrire un joueur")}</button></div>
+        ${actifs.length ? `<div class="tit-grid">${actifs.slice().sort(parNum).map((j) => `<label><input type="checkbox" value="${j.id}" ${TIT.has(j.id) ? "checked" : ""}>${esc(nomJ(j))}</label>`).join("")}</div>
+          <div class="co-actions"><button class="btn btn-ink btn-sm" id="titSave" type="button">${T("Save the starters", "Enregistrer les titulaires")}</button><span class="small muted" id="titN"></span></div>`
+          : `<p class="muted small" style="margin-top:10px">${T("Register your squad first (name and shirt number).", "Inscrivez d'abord votre effectif (nom et numéro de maillot).")} <a href="#/equipe">${T("Your team →", "Votre équipe →")}</a></p>`}
+        ${!sauve && TIT.size ? `<p class="small muted">${T("Pre-ticked from the game plan of this match: check and save.", "Cochés d'après le plan de jeu de ce match : vérifiez et enregistrez.")}</p>` : ""}
+        <p class="form-msg" id="titMsg"></p></div>
+      <div class="co-card"><div class="card-h"><div><span class="label">${T("Step 2", "Étape 2")}</span><h2>${T("Who is who on the kick-off image", "Qui est qui sur l'image d'engagement")}</h2>
+        <p class="sub">${T("Click a box, then choose the player. Players outside the image have no box: that's normal.", "Cliquez une boîte, puis choisissez le joueur. Les joueurs hors de l'image n'ont pas de boîte : c'est normal.")}</p></div></div>
+        <div id="engZone" style="margin-top:12px"><p class="muted small">${T("Loading the image…", "Chargement de l'image…")}</p></div></div>`;
+    const compter = () => { const n = view.querySelectorAll(".tit-grid input:checked").length; if ($("titN")) $("titN").textContent = T(`${n} ticked`, `${n} coché(s)`) + (n > 11 ? T(" — more than 11?", " — plus de 11 ?") : ""); };
+    compter();
+    view.querySelectorAll(".tit-grid input").forEach((c) => c.addEventListener("change", () => { compter(); }));
+    $("titAjout").addEventListener("click", () => joueurDlg(null, () => joueursView(id)));
+    if ($("titSave")) $("titSave").addEventListener("click", async () => {
+      const liste = [...view.querySelectorAll(".tit-grid input:checked")].map((c) => c.value);
+      const { error } = await sb.from("matchs").update({ titulaires: liste }).eq("id", m.id);
+      if (error) return msg($("titMsg"), error.message, "err");
+      await charger(); joueursView(id);
+    });
+    // image + boîtes du moteur, choix déjà enregistrés
+    let eng;
+    try { eng = await chargerEngagement(id); }
+    catch (x) {
+      $("engZone").innerHTML = `<div class="callout info"><p>${x.status === 404 ? T("The kick-off image isn't ready yet: Ciprio prepares it after the tracking of the pitch.", "L'image d'engagement n'est pas encore prête : Ciprio la prépare après le suivi du terrain.") : T("Couldn't load the kick-off image: ", "Impossible de charger l'image d'engagement : ") + esc(x.message)}</p></div>`;
+      return;
+    }
+    const r = await sb.from("pointage_joueurs").select("boite, joueur_id, pas_joueur").eq("match_id", id);
+    if (r.error) { $("engZone").innerHTML = `<div class="callout err"><p>${esc(r.error.message)}</p></div>`; return; }
+    const choix = {}; for (const x of r.data || []) choix[x.boite] = x;
+    const boites = new Map((eng.E.boites || []).map((b) => [b.id, b]));
+    CIPRIO_JOUEURS.monter($("engZone"), { E: eng.E, img: eng.img, joueurs: actifs, titulaires: TIT, choix, couleur: m.couleur_nous,
+      enregistrer: async (boite, c) => {
+        const q = c ? sb.from("pointage_joueurs").upsert({ match_id: id, boite, ...c, cadre: { ...boites.get(boite), t_s: eng.E.t_s ?? null } }, { onConflict: "match_id,boite" })
+          : sb.from("pointage_joueurs").delete().eq("match_id", id).eq("boite", boite);
+        const { error } = await q;
+        if (error) throw new Error(/pointage_joueurs_joueur/.test(error.message) ? T("This player is already in another box.", "Ce joueur est déjà dans une autre boîte.") : error.message);
+      } });
   }
 
   async function terrainView(id) {
@@ -1738,8 +1808,9 @@
     if (ms) return parametresView(ms[1]);
     const mp = h.match(/^\/plan\/(nouveau|[0-9a-f-]{36})$/);
     if (mp) return planView(mp[1]);
-    const mm = h.match(/^\/match\/([0-9a-f-]{36})(?:\/(suivi|plan|rapport|infos|terrain|veo|panorama|video))?$/);
+    const mm = h.match(/^\/match\/([0-9a-f-]{36})(?:\/(suivi|plan|rapport|infos|terrain|veo|panorama|video|joueurs))?$/);
     if (mm && mm[2] === "terrain") return terrainView(mm[1]);
+    if (mm && mm[2] === "joueurs") return joueursView(mm[1]);
     if (mm && mm[2] === "veo") return veoView(mm[1]);
     if (mm && mm[2] === "panorama") return panoramaView(mm[1], panoRecus["panorama" + mm[1]] || null);
     if (mm && mm[2] === "video") return panoramaView(mm[1], panoRecus["video" + mm[1]] || null, "video");

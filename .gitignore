@@ -2,3 +2,6 @@
 
 # Liste de prospection (données de contact, ne pas committer)
 prospection/
+
+# Exemples locaux (images de matchs réels, jamais dans git)
+_local/
