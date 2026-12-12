@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 80" preserveAspectRatio="xMidYMid slice">
+  <rect width="160" height="80" fill="#0c100e"/>
+  <g fill="none" stroke="#ffffff" stroke-opacity=".14" stroke-width=".6">
+    <rect x="8" y="10" width="144" height="60"/><line x1="80" y1="10" x2="80" y2="70"/><circle cx="80" cy="40" r="9"/>
+    <rect x="8" y="22" width="22" height="36"/><rect x="8" y="31" width="8" height="18"/>
+    <rect x="122" y="18" width="30" height="44"/><rect x="141" y="28" width="11" height="24"/>
+    <path d="M149 70 A3 3 0 0 1 152 67"/>
+  </g>
+  <rect x="152" y="35" width="3" height="10" fill="none" stroke="#ffffff" stroke-opacity=".45" stroke-width=".6"/>
+  <rect x="138" y="43" width="12" height="10" rx="2" fill="#12a150" fill-opacity=".14" stroke="#12a150" stroke-opacity=".7" stroke-width=".5" stroke-dasharray="1.4 1"/>
+  <rect x="112" y="30" width="13" height="20" rx="2" fill="#d49a00" fill-opacity=".06" stroke="#d49a00" stroke-opacity=".55" stroke-width=".5" stroke-dasharray="1.4 1"/>
+  <g fill="#5d6661">
+    <circle cx="150" cy="40" r="2.1"/><circle cx="147" cy="46" r="2.1"/><circle cx="145" cy="36" r="2.1"/><circle cx="139" cy="40" r="2.1"/>
+    <circle cx="136" cy="31" r="2.1"/><circle cx="133" cy="48" r="2.1"/><circle cx="100" cy="36" r="2.1"/>
+  </g>
+  <g fill="#e9eeeb">
+    <circle cx="150" cy="73" r="2.2"/><circle cx="131" cy="53" r="2.2"/><circle cx="131" cy="42" r="2.2"/><circle cx="132" cy="35" r="2.2"/>
+    <circle cx="118" cy="40" r="2.2"/>
+  </g>
+  <g fill="#e9eeeb"><circle cx="90" cy="32" r="2.2"/><circle cx="90" cy="46" r="2.2"/></g>
+  <path d="M150.6 68 Q151.5 56 145 49.5" fill="none" stroke="#12a150" stroke-width=".8" stroke-linecap="round" stroke-dasharray="1.6 1.1"/>
+  <g fill="none" stroke="#12a150" stroke-width=".7" stroke-linecap="round">
+    <path d="M133.4 52.4 L140.5 49.6"/><path d="M140.5 49.6 l-2.3 -.2 M140.5 49.6 l-1.5 1.8"/>
+    <path d="M134.2 34.5 L141.5 33"/><path d="M141.5 33 l-2.1 -.8 M141.5 33 l-1.7 1.5"/>
+  </g>
+  <circle cx="151.4" cy="69.4" r="1.1" fill="#ffffff"/>
+  <g fill="none" stroke="#ffffff" stroke-opacity=".5" stroke-width=".5"><rect x="8" y="2.8" width="22" height="4.4" rx=".6"/></g>
+  <g fill="#ffffff" fill-opacity=".55"><rect x="10" y="4.4" width="2" height="1.2" rx=".3"/><rect x="14" y="4.4" width="7" height="1.2" rx=".3"/></g>
+</svg>
