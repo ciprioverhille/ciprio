@@ -7,23 +7,23 @@
 <title>Ciprio · maquette de l'accueil</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://api.fontshare.com/v2/css?f[]=switzer@400,500,600&display=swap" rel="stylesheet">
-<link href="https://api.fontshare.com/v2/css?f[]=panchang@700&display=swap" rel="stylesheet">
-<link href="https://api.fontshare.com/v2/css?f[]=nippo@700&display=swap" rel="stylesheet">
-<link href="https://fonts.googleapis.com/css2?family=Racing+Sans+One&family=Sarpanch:wght@900&display=swap" rel="stylesheet">
+<link href="https://api.fontshare.com/v2/css?f[]=chillax@700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Kanit:ital,wght@1,700&family=Montserrat+Alternates:wght@800&family=Unbounded:wght@700&display=swap" rel="stylesheet">
 <style>
 :root{--nuit:#0b0d0c;--encre:#0b0d0c;--fond:#fafaf9;--gris:#6b736f;--trait:#dfe2df;--jaune:#ffe14a;--bleu:#6aa5ff;--bord:max(5vw,20px);}
-@font-face{font-family:"Ciprio Bloc";src:url(lettres/bloc.woff);font-display:block}@font-face{font-family:"Ciprio Vitesse";src:url(lettres/vitesse.woff);font-display:block}@font-face{font-family:"Ciprio Tribune";src:url(lettres/tribune.woff);font-display:block}@font-face{font-family:"Ciprio Stade";src:url(lettres/stade.woff);font-display:block}
-:root[data-police="A"]{--titre:"Ciprio Bloc";--texte:"Switzer";--tg:400;--te:0;--tc:uppercase;--tk:1.02;--tl:1.04}
-:root[data-police="B"]{--titre:"Ciprio Vitesse";--texte:"Switzer";--tg:400;--te:0;--tc:uppercase;--tk:0.98;--tl:1.06}
-:root[data-police="C"]{--titre:"Ciprio Tribune";--texte:"Switzer";--tg:400;--te:.005em;--tc:uppercase;--tk:1.42;--tl:0.98}
-:root[data-police="D"]{--titre:"Ciprio Stade";--texte:"Switzer";--tg:400;--te:0;--tc:uppercase;--tk:0.96;--tl:1.04}
-:root[data-police="E"]{--titre:"Panchang";--texte:"Switzer";--tg:700;--te:-.01em;--tc:uppercase;--tk:0.7;--tl:1.16}
-:root[data-police="F"]{--titre:"Nippo";--texte:"Switzer";--tg:700;--te:-.01em;--tc:uppercase;--tk:0.98;--tl:1.04}
-:root[data-police="G"]{--titre:"Sarpanch";--texte:"Switzer";--tg:900;--te:0;--tc:uppercase;--tk:0.9;--tl:1.08}
-:root[data-police="H"]{--titre:"Racing Sans One";--texte:"Switzer";--tg:400;--te:0;--tc:uppercase;--tk:1.06;--tl:1.04}
+@font-face{font-family:"Ciprio Fluide";src:url(lettres/fluide.woff);font-display:block}@font-face{font-family:"Ciprio Elan";src:url(lettres/elan.woff);font-display:block}@font-face{font-family:"Ciprio Ample";src:url(lettres/ample.woff);font-display:block}@font-face{font-family:"Ciprio Ruban";src:url(lettres/ruban.woff);font-display:block}
+:root[data-police="I"]{--titre:"Ciprio Fluide";--texte:"Switzer";--tg:400;--te:-.005em;--tc:none;--tk:0.98;--tl:1.1;--ti:normal}
+:root[data-police="J"]{--titre:"Ciprio Elan";--texte:"Switzer";--tg:400;--te:-.005em;--tc:none;--tk:0.98;--tl:1.1;--ti:normal}
+:root[data-police="K"]{--titre:"Ciprio Ample";--texte:"Switzer";--tg:400;--te:-.005em;--tc:none;--tk:0.9;--tl:1.1;--ti:normal}
+:root[data-police="L"]{--titre:"Ciprio Ruban";--texte:"Switzer";--tg:400;--te:-.005em;--tc:none;--tk:0.96;--tl:1.1;--ti:normal}
+:root[data-police="M"]{--titre:"Unbounded";--texte:"Switzer";--tg:700;--te:-.03em;--tc:none;--tk:0.8;--tl:1.18;--ti:normal}
+:root[data-police="N"]{--titre:"Montserrat Alternates";--texte:"Switzer";--tg:800;--te:-.03em;--tc:none;--tk:0.92;--tl:1.12;--ti:normal}
+:root[data-police="O"]{--titre:"Kanit";--texte:"Switzer";--tg:700;--te:-.015em;--tc:none;--tk:1.02;--tl:1.06;--ti:italic}
+:root[data-police="P"]{--titre:"Chillax";--texte:"Switzer";--tg:700;--te:-.01em;--tc:none;--tk:0.98;--tl:1.1;--ti:normal}
 *{box-sizing:border-box;min-width:0;margin:0}
 html{scroll-behavior:smooth;scroll-padding-top:24px}
 body{background:#fff;color:var(--encre);font:400 17px/1.6 var(--texte),system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+h1,h2,h3,dt,.marque{font-style:var(--ti)}
 h1,h2,h3{font-family:var(--titre),system-ui,sans-serif;font-weight:var(--tg);letter-spacing:var(--te);text-transform:var(--tc);line-height:var(--tl);text-wrap:balance}
 h1{font-size:calc(var(--tk)*clamp(33px,min(4.7vw,8.2svh),76px));max-width:17em}
 h2{font-size:calc(var(--tk)*clamp(30px,3.3vw,52px))}
@@ -195,8 +195,8 @@ footer{background:var(--nuit);color:#a5ada8;padding:36px var(--bord);display:fle
 <div class="choix" role="group" aria-label="Écritures de la maquette"><button data-s="-1" aria-label="Écriture précédente">←</button><output id="nom"></output><button data-s="1" aria-label="Écriture suivante">→</button><a href="choix.html">Toutes</a></div>
 <script>
 {
-const NOMS=["Ciprio Bloc", "Ciprio Vitesse", "Ciprio Tribune", "Ciprio Stade", "Panchang", "Nippo", "Sarpanch", "Racing Sans One"],L="ABCDEFGH",choix=document.querySelector(".choix");
-let pol=Math.max(0,L.indexOf(new URLSearchParams(location.search).get("police")||"A"));
+const NOMS=["Ciprio Fluide", "Ciprio Élan", "Ciprio Ample", "Ciprio Ruban", "Unbounded", "Montserrat Alternates", "Kanit", "Chillax"],L="IJKLMNOP",choix=document.querySelector(".choix");
+let pol=Math.max(0,L.indexOf(new URLSearchParams(location.search).get("police")||"I"));
 const police=window.police=(n)=>{pol=(n+8)%8;document.documentElement.dataset.police=L[pol];document.getElementById("nom").textContent=L[pol]+" · "+NOMS[pol];history.replaceState(null,"","?police="+L[pol])};
 if(new URLSearchParams(location.search).has("nu"))choix.hidden=true;police(pol);
 choix.onclick=(e)=>{const d=e.target.dataset.s;if(d)police(pol+ +d)};
