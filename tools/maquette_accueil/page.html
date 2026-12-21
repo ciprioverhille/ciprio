@@ -8,9 +8,10 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://api.fontshare.com/v2/css?f[]=switzer@400,500,600&display=swap" rel="stylesheet">
 <link href="https://fonts.cdnfonts.com/css/tex-gyre-heros" rel="stylesheet">
-<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;800&family=Playfair+Display:wght@400;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Manrope:wght@400;500;800&family=Playfair+Display:wght@400;800&display=swap" rel="stylesheet">
 <style>
 :root{--nuit:#0b0d0c;--encre:#0b0d0c;--fond:#fafaf9;--gris:#6b736f;--trait:#dfe2df;--jaune:#ffe14a;--bleu:#6aa5ff;--bord:max(5vw,20px);}
+:root[data-police="V"]{--titre:"Geist";--texte:"Geist";--tg:600;--te:-.045em;--tc:none;--tk:1.04;--tl:1.02;--ti:normal}
 :root[data-police="Q"]{--titre:"Playfair Display";--texte:"Switzer";--tg:400;--te:-.015em;--tc:none;--tk:1.08;--tl:1.08;--ti:normal}
 :root[data-police="R"]{--titre:"Playfair Display";--texte:"Switzer";--tg:800;--te:-.015em;--tc:none;--tk:1.04;--tl:1.08;--ti:normal}
 :root[data-police="S"]{--titre:"Manrope";--texte:"Manrope";--tg:500;--te:-.04em;--tc:none;--tk:1;--tl:1.12;--ti:normal}
@@ -191,8 +192,8 @@ footer{background:var(--nuit);color:#a5ada8;padding:36px var(--bord);display:fle
 <div class="choix" role="group" aria-label="Écritures de la maquette"><button data-s="-1" aria-label="Écriture précédente">←</button><output id="nom"></output><button data-s="1" aria-label="Écriture suivante">→</button><a href="choix.html">Toutes</a></div>
 <script>
 {
-const NOMS=["Playfair Display", "Playfair Display gras", "Manrope", "Manrope gras", "Helvetica gras"],L="QRSTU",choix=document.querySelector(".choix");
-let pol=Math.max(0,L.indexOf(new URLSearchParams(location.search).get("police")||"Q"));
+const NOMS=["Geist","Playfair Display", "Playfair Display gras", "Manrope", "Manrope gras", "Helvetica gras"],L="VQRSTU",choix=document.querySelector(".choix");
+let pol=Math.max(0,L.indexOf(new URLSearchParams(location.search).get("police")||"V"));
 const police=window.police=(n)=>{pol=(n+L.length)%L.length;document.documentElement.dataset.police=L[pol];document.getElementById("nom").textContent=L[pol]+" · "+NOMS[pol];history.replaceState(null,"","?police="+L[pol])};
 if(new URLSearchParams(location.search).has("nu"))choix.hidden=true;police(pol);
 choix.onclick=(e)=>{const d=e.target.dataset.s;if(d)police(pol+ +d)};
