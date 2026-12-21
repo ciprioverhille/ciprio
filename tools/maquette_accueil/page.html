@@ -7,19 +7,15 @@
 <title>Ciprio · maquette de l'accueil</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://api.fontshare.com/v2/css?f[]=switzer@400,500,600&display=swap" rel="stylesheet">
-<link href="https://api.fontshare.com/v2/css?f[]=chillax@700&display=swap" rel="stylesheet">
-<link href="https://fonts.googleapis.com/css2?family=Kanit:ital,wght@1,700&family=Montserrat+Alternates:wght@800&family=Unbounded:wght@700&display=swap" rel="stylesheet">
+<link href="https://fonts.cdnfonts.com/css/tex-gyre-heros" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;800&family=Playfair+Display:wght@400;800&display=swap" rel="stylesheet">
 <style>
 :root{--nuit:#0b0d0c;--encre:#0b0d0c;--fond:#fafaf9;--gris:#6b736f;--trait:#dfe2df;--jaune:#ffe14a;--bleu:#6aa5ff;--bord:max(5vw,20px);}
-@font-face{font-family:"Ciprio Fluide";src:url(lettres/fluide.woff);font-display:block}@font-face{font-family:"Ciprio Elan";src:url(lettres/elan.woff);font-display:block}@font-face{font-family:"Ciprio Ample";src:url(lettres/ample.woff);font-display:block}@font-face{font-family:"Ciprio Ruban";src:url(lettres/ruban.woff);font-display:block}
-:root[data-police="I"]{--titre:"Ciprio Fluide";--texte:"Switzer";--tg:400;--te:-.005em;--tc:none;--tk:0.98;--tl:1.1;--ti:normal}
-:root[data-police="J"]{--titre:"Ciprio Elan";--texte:"Switzer";--tg:400;--te:-.005em;--tc:none;--tk:0.98;--tl:1.1;--ti:normal}
-:root[data-police="K"]{--titre:"Ciprio Ample";--texte:"Switzer";--tg:400;--te:-.005em;--tc:none;--tk:0.9;--tl:1.1;--ti:normal}
-:root[data-police="L"]{--titre:"Ciprio Ruban";--texte:"Switzer";--tg:400;--te:-.005em;--tc:none;--tk:0.96;--tl:1.1;--ti:normal}
-:root[data-police="M"]{--titre:"Unbounded";--texte:"Switzer";--tg:700;--te:-.03em;--tc:none;--tk:0.8;--tl:1.18;--ti:normal}
-:root[data-police="N"]{--titre:"Montserrat Alternates";--texte:"Switzer";--tg:800;--te:-.03em;--tc:none;--tk:0.92;--tl:1.12;--ti:normal}
-:root[data-police="O"]{--titre:"Kanit";--texte:"Switzer";--tg:700;--te:-.015em;--tc:none;--tk:1.02;--tl:1.06;--ti:italic}
-:root[data-police="P"]{--titre:"Chillax";--texte:"Switzer";--tg:700;--te:-.01em;--tc:none;--tk:0.98;--tl:1.1;--ti:normal}
+:root[data-police="Q"]{--titre:"Playfair Display";--texte:"Switzer";--tg:400;--te:-.015em;--tc:none;--tk:1.08;--tl:1.08;--ti:normal}
+:root[data-police="R"]{--titre:"Playfair Display";--texte:"Switzer";--tg:800;--te:-.015em;--tc:none;--tk:1.04;--tl:1.08;--ti:normal}
+:root[data-police="S"]{--titre:"Manrope";--texte:"Manrope";--tg:500;--te:-.04em;--tc:none;--tk:1;--tl:1.12;--ti:normal}
+:root[data-police="T"]{--titre:"Manrope";--texte:"Manrope";--tg:800;--te:-.04em;--tc:none;--tk:1;--tl:1.1;--ti:normal}
+:root[data-police="U"]{--titre:"TeXGyreHeros";--texte:"TeXGyreHeros";--tg:700;--te:-.035em;--tc:none;--tk:1.02;--tl:1.06;--ti:normal}
 *{box-sizing:border-box;min-width:0;margin:0}
 html{scroll-behavior:smooth;scroll-padding-top:24px}
 body{background:#fff;color:var(--encre);font:400 17px/1.6 var(--texte),system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
@@ -195,9 +191,9 @@ footer{background:var(--nuit);color:#a5ada8;padding:36px var(--bord);display:fle
 <div class="choix" role="group" aria-label="Écritures de la maquette"><button data-s="-1" aria-label="Écriture précédente">←</button><output id="nom"></output><button data-s="1" aria-label="Écriture suivante">→</button><a href="choix.html">Toutes</a></div>
 <script>
 {
-const NOMS=["Ciprio Fluide", "Ciprio Élan", "Ciprio Ample", "Ciprio Ruban", "Unbounded", "Montserrat Alternates", "Kanit", "Chillax"],L="IJKLMNOP",choix=document.querySelector(".choix");
-let pol=Math.max(0,L.indexOf(new URLSearchParams(location.search).get("police")||"I"));
-const police=window.police=(n)=>{pol=(n+8)%8;document.documentElement.dataset.police=L[pol];document.getElementById("nom").textContent=L[pol]+" · "+NOMS[pol];history.replaceState(null,"","?police="+L[pol])};
+const NOMS=["Playfair Display", "Playfair Display gras", "Manrope", "Manrope gras", "Helvetica gras"],L="QRSTU",choix=document.querySelector(".choix");
+let pol=Math.max(0,L.indexOf(new URLSearchParams(location.search).get("police")||"Q"));
+const police=window.police=(n)=>{pol=(n+L.length)%L.length;document.documentElement.dataset.police=L[pol];document.getElementById("nom").textContent=L[pol]+" · "+NOMS[pol];history.replaceState(null,"","?police="+L[pol])};
 if(new URLSearchParams(location.search).has("nu"))choix.hidden=true;police(pol);
 choix.onclick=(e)=>{const d=e.target.dataset.s;if(d)police(pol+ +d)};
 const $=(i)=>document.getElementById(i),v=$("v"),c=$("c"),p=$("p"),plan=$("plan"),scene=$("scene");
