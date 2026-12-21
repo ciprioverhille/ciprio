@@ -6,33 +6,26 @@
 <meta name="robots" content="noindex">
 <title>Ciprio · maquette de l'accueil</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://api.fontshare.com/v2/css?f[]=clash-display@200&display=swap" rel="stylesheet">
-<link href="https://api.fontshare.com/v2/css?f[]=panchang@300&display=swap" rel="stylesheet">
-<link href="https://api.fontshare.com/v2/css?f[]=technor@200&display=swap" rel="stylesheet">
-<link href="https://api.fontshare.com/v2/css?f[]=chillax@300,400&display=swap" rel="stylesheet">
-<link href="https://api.fontshare.com/v2/css?f[]=switzer@200,400,500&display=swap" rel="stylesheet">
-<link href="https://api.fontshare.com/v2/css?f[]=supreme@400,500&display=swap" rel="stylesheet">
-<link href="https://api.fontshare.com/v2/css?f[]=sentient@200&display=swap" rel="stylesheet">
-<link href="https://api.fontshare.com/v2/css?f[]=synonym@400,500&display=swap" rel="stylesheet">
-<link href="https://fonts.googleapis.com/css2?family=Antonio:wght@200&family=Italiana&family=Josefin+Sans:wght@200&family=Unbounded:wght@200&display=swap" rel="stylesheet">
+<link href="https://api.fontshare.com/v2/css?f[]=switzer@400,500,600&display=swap" rel="stylesheet">
+<link href="https://api.fontshare.com/v2/css?f[]=panchang@700&display=swap" rel="stylesheet">
+<link href="https://api.fontshare.com/v2/css?f[]=nippo@700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Racing+Sans+One&family=Sarpanch:wght@900&display=swap" rel="stylesheet">
 <style>
 :root{--nuit:#0b0d0c;--encre:#0b0d0c;--fond:#fafaf9;--gris:#6b736f;--trait:#dfe2df;--jaune:#ffe14a;--bleu:#6aa5ff;--bord:max(5vw,20px);}
-:root{--titre:"Clash Display";--texte:"Switzer";--tg:200;--te:.03em;--tc:uppercase;--tk:.84;--tl:1.14}
-:root[data-police="1"]{--titre:"Clash Display";--texte:"Switzer";--tg:200;--te:.03em;--tc:uppercase;--tk:0.84;--tl:1.14}
-:root[data-police="2"]{--titre:"Josefin Sans";--texte:"Switzer";--tg:200;--te:.05em;--tc:uppercase;--tk:0.9;--tl:1.12}
-:root[data-police="3"]{--titre:"Panchang";--texte:"Supreme";--tg:300;--te:0;--tc:uppercase;--tk:0.58;--tl:1.3}
-:root[data-police="4"]{--titre:"Technor";--texte:"Supreme";--tg:200;--te:.04em;--tc:uppercase;--tk:0.8;--tl:1.18}
-:root[data-police="5"]{--titre:"Unbounded";--texte:"Switzer";--tg:200;--te:-.02em;--tc:none;--tk:0.74;--tl:1.24}
-:root[data-police="6"]{--titre:"Chillax";--texte:"Chillax";--tg:300;--te:0;--tc:none;--tk:0.94;--tl:1.16}
-:root[data-police="7"]{--titre:"Italiana";--texte:"Switzer";--tg:400;--te:0;--tc:none;--tk:1.08;--tl:1.1}
-:root[data-police="8"]{--titre:"Antonio";--texte:"Supreme";--tg:200;--te:.035em;--tc:uppercase;--tk:1.1;--tl:1.14}
-:root[data-police="9"]{--titre:"Switzer";--texte:"Switzer";--tg:200;--te:-.03em;--tc:none;--tk:1;--tl:1.12}
-:root[data-police="10"]{--titre:"Sentient";--texte:"Synonym";--tg:200;--te:-.03em;--tc:none;--tk:0.96;--tl:1.16}
+@font-face{font-family:"Ciprio Bloc";src:url(lettres/bloc.woff);font-display:block}@font-face{font-family:"Ciprio Vitesse";src:url(lettres/vitesse.woff);font-display:block}@font-face{font-family:"Ciprio Tribune";src:url(lettres/tribune.woff);font-display:block}@font-face{font-family:"Ciprio Stade";src:url(lettres/stade.woff);font-display:block}
+:root[data-police="A"]{--titre:"Ciprio Bloc";--texte:"Switzer";--tg:400;--te:0;--tc:uppercase;--tk:1.02;--tl:1.04}
+:root[data-police="B"]{--titre:"Ciprio Vitesse";--texte:"Switzer";--tg:400;--te:0;--tc:uppercase;--tk:0.98;--tl:1.06}
+:root[data-police="C"]{--titre:"Ciprio Tribune";--texte:"Switzer";--tg:400;--te:.005em;--tc:uppercase;--tk:1.42;--tl:0.98}
+:root[data-police="D"]{--titre:"Ciprio Stade";--texte:"Switzer";--tg:400;--te:0;--tc:uppercase;--tk:0.96;--tl:1.04}
+:root[data-police="E"]{--titre:"Panchang";--texte:"Switzer";--tg:700;--te:-.01em;--tc:uppercase;--tk:0.7;--tl:1.16}
+:root[data-police="F"]{--titre:"Nippo";--texte:"Switzer";--tg:700;--te:-.01em;--tc:uppercase;--tk:0.98;--tl:1.04}
+:root[data-police="G"]{--titre:"Sarpanch";--texte:"Switzer";--tg:900;--te:0;--tc:uppercase;--tk:0.9;--tl:1.08}
+:root[data-police="H"]{--titre:"Racing Sans One";--texte:"Switzer";--tg:400;--te:0;--tc:uppercase;--tk:1.06;--tl:1.04}
 *{box-sizing:border-box;min-width:0;margin:0}
 html{scroll-behavior:smooth;scroll-padding-top:24px}
-body{background:#fff;color:var(--encre);font:400 16.5px/1.6 var(--texte),system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+body{background:#fff;color:var(--encre);font:400 17px/1.6 var(--texte),system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
 h1,h2,h3{font-family:var(--titre),system-ui,sans-serif;font-weight:var(--tg);letter-spacing:var(--te);text-transform:var(--tc);line-height:var(--tl);text-wrap:balance}
-h1{font-size:calc(var(--tk)*clamp(33px,min(4.1vw,7.4svh),66px));max-width:17em}
+h1{font-size:calc(var(--tk)*clamp(33px,min(4.7vw,8.2svh),76px));max-width:17em}
 h2{font-size:calc(var(--tk)*clamp(30px,3.3vw,52px))}
 h3{font-size:calc(var(--tk)*clamp(22px,1.75vw,28px));line-height:calc(var(--tl) + .08);margin-bottom:12px}
 a{color:inherit}img,video,canvas{display:block;max-width:100%}
@@ -74,7 +67,7 @@ header nav{display:flex;gap:30px}header nav a,header>a:not(.marque){text-decorat
 .txt p{max-width:31em;color:#3a403d}.txt p+p{margin-top:12px}
 .mots{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr);gap:6vw;margin-top:clamp(64px,8vw,130px);align-items:start}
 .consignes{list-style:none;padding:0;border-top:1px solid var(--encre)}
-.consignes li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 24px;align-items:baseline;font:var(--tg) calc(var(--tk)*clamp(19px,1.6vw,25px))/1.35 var(--titre),system-ui,sans-serif;letter-spacing:var(--te);text-transform:var(--tc);padding:20px 0;border-bottom:1px solid var(--trait)}
+.consignes li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 24px;align-items:baseline;font:500 clamp(18px,1.5vw,23px)/1.35 var(--texte),system-ui,sans-serif;padding:20px 0;border-bottom:1px solid var(--trait)}
 .consignes small{letter-spacing:0;text-transform:none;font:400 14px var(--texte),system-ui,sans-serif;color:var(--gris)}
 
 .etat{padding:clamp(80px,10vw,160px) var(--bord)}
@@ -199,17 +192,17 @@ footer{background:var(--nuit);color:#a5ada8;padding:36px var(--bord);display:fle
 </section>
 <footer><a class="marque" href="#une">Ciprio</a><a href="https://ciprio.ai/fr/blog">Blog</a><a href="https://ciprio.ai/fr/contact">Contact</a><a href="https://ciprio.ai/fr/legal">Mentions légales</a><a href="https://ciprio.ai/fr/privacy">Confidentialité</a></footer>
 
-<div class="choix" role="group" aria-label="Écritures de la maquette"><button data-s="-1" aria-label="Écriture précédente">←</button><output id="nom"></output><button data-s="1" aria-label="Écriture suivante">→</button><a href="choix.html">Voir les dix</a></div>
+<div class="choix" role="group" aria-label="Écritures de la maquette"><button data-s="-1" aria-label="Écriture précédente">←</button><output id="nom"></output><button data-s="1" aria-label="Écriture suivante">→</button><a href="choix.html">Toutes</a></div>
 <script>
 {
-const NOMS=["Clash Display", "Josefin Sans", "Panchang", "Technor", "Unbounded", "Chillax", "Italiana", "Antonio", "Switzer", "Sentient"],choix=document.querySelector(".choix");
-let pol=Math.min(10,Math.max(1,+new URLSearchParams(location.search).get("police")||1));
-const police=window.police=(n)=>{pol=(n+9)%10+1;document.documentElement.dataset.police=pol;document.getElementById("nom").textContent=pol+" / 10 · "+NOMS[pol-1];history.replaceState(null,"","?police="+pol)};
+const NOMS=["Ciprio Bloc", "Ciprio Vitesse", "Ciprio Tribune", "Ciprio Stade", "Panchang", "Nippo", "Sarpanch", "Racing Sans One"],L="ABCDEFGH",choix=document.querySelector(".choix");
+let pol=Math.max(0,L.indexOf(new URLSearchParams(location.search).get("police")||"A"));
+const police=window.police=(n)=>{pol=(n+8)%8;document.documentElement.dataset.police=L[pol];document.getElementById("nom").textContent=L[pol]+" · "+NOMS[pol];history.replaceState(null,"","?police="+L[pol])};
 if(new URLSearchParams(location.search).has("nu"))choix.hidden=true;police(pol);
 choix.onclick=(e)=>{const d=e.target.dataset.s;if(d)police(pol+ +d)};
 const $=(i)=>document.getElementById(i),v=$("v"),c=$("c"),p=$("p"),plan=$("plan"),scene=$("scene");
 const COUL=["#ffe14a","#6aa5ff","#fff"],VW=1280,VH=632;
-let S=null,x=.4;
+let S=null,x=.4,vu=0;   // vu = image de la vidéo réellement affichée
 const taille=(k)=>{const r=k.getBoundingClientRect(),d=Math.min(devicePixelRatio||1,2),w=Math.round(r.width*d),h=Math.round(r.height*d);if(k.width!==w||k.height!==h){k.width=w;k.height=h}const g=k.getContext("2d");g.setTransform(d,0,0,d,0,0);g.clearRect(0,0,r.width,r.height);return[g,r.width,r.height]};
 const place=(j,f)=>{const a=f-j.d,i=Math.floor(a),n=j.p.length;if(a<0||a>n-1)return null;const A=j.p[i],B=j.p[Math.min(i+1,n-1)],u=a-i;if(!A||!B)return null;const q=A.map((z,k)=>z+(B[k]-z)*u);q.o=Math.min(1,j.d?a/4:1,j.d+n<S.n?(n-1-a)/4:1);return q};
 function dessine(f){
@@ -237,7 +230,7 @@ function dessine(f){
     g.globalAlpha=q.o;g.beginPath();g.arc(q[4],Y(q[5]),r,0,7);if(j.e===2){g.fillStyle="#0b0d0c";g.fill();g.stroke()}else{g.fillStyle=COUL[j.e];g.fill()}}
   g.restore();
 }
-function regle(n){x=Math.min(.97,Math.max(.03,n));scene.style.setProperty("--x",x*100+"%");p.style.left=x*100+"%";p.setAttribute("aria-valuenow",Math.round(x*100));if(S)dessine(v.currentTime*S.ips)}
+function regle(n){x=Math.min(.97,Math.max(.03,n));scene.style.setProperty("--x",x*100+"%");p.style.left=x*100+"%";p.setAttribute("aria-valuenow",Math.round(x*100));if(S)dessine(vu)}
 p.addEventListener("pointerdown",(e)=>{p.setPointerCapture(e.pointerId)});
 p.addEventListener("pointermove",(e)=>{if(p.hasPointerCapture(e.pointerId)){const r=scene.getBoundingClientRect();regle((e.clientX-r.left)/r.width)}});
 p.addEventListener("keydown",(e)=>{const d={ArrowLeft:-.04,ArrowRight:.04}[e.key];if(d){e.preventDefault();regle(x+d)}});
@@ -245,9 +238,9 @@ const calme=matchMedia("(prefers-reduced-motion:reduce)").matches;if(calme){v.au
 fetch("suivi.json").then((r)=>r.json()).then((d)=>{S=d;
   $("clics").innerHTML=d.clics.map(([a,b])=>`<circle cx="${a}" cy="${b}" r="11" fill="#0b0d0c55" stroke="#fff" stroke-width="1.6"/><circle cx="${a}" cy="${b}" r="2.4" fill="#fff"/>`).join("");
   regle(x);
-  if(v.requestVideoFrameCallback){const b=(_,m)=>{dessine(m.mediaTime*S.ips);v.requestVideoFrameCallback(b)};v.requestVideoFrameCallback(b)}
-  else{const b=()=>{dessine(v.currentTime*S.ips);requestAnimationFrame(b)};b()}
-  addEventListener("resize",()=>dessine(v.currentTime*S.ips));
+  if(v.requestVideoFrameCallback){const b=(_,m)=>{dessine(vu=m.mediaTime*S.ips);v.requestVideoFrameCallback(b)};v.requestVideoFrameCallback(b)}
+  else{const b=()=>{dessine(vu=v.currentTime*S.ips);requestAnimationFrame(b)};b()}
+  addEventListener("resize",()=>dessine(vu));
 });
 regle(x);
 $("f").addEventListener("submit",(e)=>{e.preventDefault();$("msg").textContent="Maquette : rien n'est envoyé."});
