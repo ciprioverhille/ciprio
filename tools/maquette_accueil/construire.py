@@ -3,7 +3,7 @@
   python tools/maquette_accueil/construire.py             -> APERÇU privé : _local/accueil/index.html (fr) et en.html
   python tools/maquette_accueil/construire.py --publier   -> index.html (en), fr/index.html et assets/accueil/
 
---publier : SEULEMENT après l'accord du club filmé (et des parents si mineurs), celui de Veo et le feu vert du fondateur :
+--publier : SEULEMENT après l'accord des deux clubs et des joueurs filmés (accords.md), celui de Veo et le feu vert du fondateur :
 de vraies images de match entrent alors dans le dépôt et sur le site. Rien n'est en ligne avant la fusion dans main.
 Ne jamais modifier à la main les pages produites. Un texte français changé dans page.html doit l'être aussi ici.
 """
