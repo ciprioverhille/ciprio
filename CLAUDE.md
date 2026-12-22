@@ -21,5 +21,5 @@ Règle du fondateur (28/11/2026) : **rien ne doit vivre seulement dans une discu
 
 - Une discussion = une tâche. À la fin : `ciprio-lab/ETAT.md` à jour, commit, push ; l'admin montre l'état.
 - Site déployé par Vercel à chaque push sur `main` (une branche donne un aperçu protégé par Vercel).
-- Pages anglaises d'abord ; le français suit (`tools/fr_index.py`, `src/pages/fr/`).
+- Pages anglaises d'abord ; le français suit (`src/pages/fr/`) ; accueil : source française `tools/maquette_accueil/page.html`, deux langues par `construire.py`.
 - Ne jamais payer ni créer de compte chez un fournisseur sans l'accord du fondateur. Clés secrètes jamais dans git.
