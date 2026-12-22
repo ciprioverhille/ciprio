@@ -3,8 +3,7 @@
   python tools/maquette_accueil/construire.py             -> APERÇU privé : _local/accueil/index.html (fr) et en.html
   python tools/maquette_accueil/construire.py --publier   -> index.html (en), fr/index.html et assets/accueil/
 
---publier : première mise en ligne le 22/12/2026 sur décision du fondateur, accords encore à recevoir (accords.md) ;
-de vraies images de match sont dans le dépôt et sur le site. Rien ne change en ligne avant le push sur main.
+--publier : rien ne change en ligne avant le push sur main.
 Ne jamais modifier à la main les pages produites. Un texte français changé dans page.html doit l'être aussi ici.
 """
 import os, re, shutil, sys
