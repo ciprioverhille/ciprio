@@ -1,7 +1,8 @@
 import sys,json,glob,os,cv2,numpy as np
 from scipy.ndimage import gaussian_filter1d
 from scipy.optimize import linear_sum_assignment
-M=sys.argv[1];Z=np.load(M+"/lignes.npz");K=Z["K"];C=Z["C"];L,W=105.,66.;k0,k1=40,215
+from fenetre import KM,KN
+M=sys.argv[1];Z=np.load(M+"/lignes.npz");K=Z["K"];C=Z["C"];L,W=105.,66.;k0,k1=KM+2,KN-2
 def A(p):
     a,b=p[1]/640,p[2]/200;c,d=p[4]/640,p[5]/200
     return np.array([[1+a,b,p[0]-a*640-b*430],[c,1+d,p[3]-c*640-d*430],[0,0,1]])
@@ -9,8 +10,8 @@ H=[[A(C[j])@Z[h][j] for j in range(len(K))] for h in ("H0","H1")]
 def pr(H,P):
     q=np.c_[P,np.ones(len(P))]@H.T;return q[:,:2]/q[:,2:]
 def met(k,P):
-    g=pr(np.linalg.inv(H[0][k-30]),P);d=pr(np.linalg.inv(H[1][k-30]),P);return np.where((g[:,0]<=L/2)[:,None],g,d)
-d1=np.load(M+"/det.npz")["det"].copy();d1[:,0]/=2
+    g=pr(np.linalg.inv(H[0][k-KM]),P);d=pr(np.linalg.inv(H[1][k-KM]),P);return np.where((g[:,0]<=L/2)[:,None],g,d)
+d1=np.vstack([np.load(f)["det"] for f in sorted(glob.glob(M+"/d1_*.npz"))])
 src=[(d1,0)]+[(np.load(f)["det"],1) for f in sorted(glob.glob(M+"/d2_*.npz"))]
 D=np.vstack([np.c_[d[:,:9],np.full(len(d),s)] for d,s in src]);D=D[(D[:,0]>=k0)&(D[:,0]<=k1)]
 h=D[:,4]-D[:,2];w=D[:,3]-D[:,1];pied=np.c_[(D[:,1]+D[:,3])/2,D[:,4]]
@@ -82,7 +83,7 @@ while True:
     best[1].extend(best[2]);P=[t for t in P if t is not best[2]]
 P=[t for t in P if len(t)>=14];P.sort(key=lambda t:t[0][0])
 COR=json.load(open(M+"/cor.json")) if os.path.exists(M+"/cor.json") else {}
-ARB=[(60,(43.7,21.5)),(122,(53.8,23)),(190,(62.3,20.6)),(210,(65.6,20.6))]   # arbitre désigné à l'oeil
+ARB=[(180,(43.7,21.5)),(242,(53.8,23)),(310,(62.3,20.6)),(330,(65.6,20.6))]   # arbitre désigné à l'oeil
 arb=set()
 for k,q in ARB:
     c=[(np.hypot(*(X[j]-q)),n) for n,t in enumerate(P) for f,j in t if f==k and eqp(t)==1]

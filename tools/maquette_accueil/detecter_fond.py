@@ -5,10 +5,11 @@ torch.set_num_threads(4)
 from ultralytics import YOLO
 from etape2_couleurs import couleur_torse
 i,n,out=int(sys.argv[1]),int(sys.argv[2]),sys.argv[3]
-i0=int(4391.5*29.9700305); K=np.array_split(np.arange(30,232),n)[i]
-c=cv2.VideoCapture("NOUVELLES_VIDEOS/US Castanet - Colomiers.mp4"); c.set(1,i0+2*int(K[0])); y=YOLO("yolo11s.pt"); R=[]; t=time.time()
+from fenetre import VIDEO,I0,images
+K=images(sys.argv[4],i,n)
+c=cv2.VideoCapture(VIDEO); y=YOLO("yolo11s.pt"); R=[]; t=time.time()
 for k in K:
-    ok,f=c.read(); c.grab(); g=cv2.resize(f,(1280,720)); z=[]
+    c.get(1)==I0+2*k or c.set(1,I0+2*int(k)); ok,f=c.read(); c.grab(); g=cv2.resize(f,(1280,720)); z=[]
     for x0 in (0,900):                    # deux moitiés, 1020 px de large
         s=cv2.resize(f[400:640,x0:x0+1020],None,fx=2.5,fy=2.5,interpolation=cv2.INTER_CUBIC)
         r=y.predict(s,classes=[0],conf=.2,iou=.6,imgsz=(608,2560),verbose=False)[0]

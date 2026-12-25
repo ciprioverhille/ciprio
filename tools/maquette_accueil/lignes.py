@@ -5,8 +5,9 @@ from scipy.interpolate import CubicSpline
 from scipy.ndimage import gaussian_filter1d,map_coordinates,median_filter
 from scipy.optimize import least_squares
 from etape2_essai import images_suivies,transfo
-L,W=105.,66.;M=sys.argv[1];K=np.arange(30,232);i0=int(4391.5*29.9700305)
-E=images_suivies("_suivi_br/castanet",4389,26);I=np.array([e["i"] for e in E])
+from fenetre import VIDEO,I0,KM,KN,K0,K1,temps
+L,W=105.,66.;M=sys.argv[1];K=np.arange(KM,KN+1);i0=I0
+E=images_suivies("_suivi_br/castanet",temps(KM)-3,temps(KN)-temps(KM)+6);I=np.array([e["i"] for e in E])
 def flux(r):
     ids=[k for k in r if all(str(k) in e["points"] for e in E)]
     H=np.array([np.linalg.inv(transfo(e["points"],L,W,ids)) for e in E]);H/=H[:,2:,2:]
@@ -22,7 +23,7 @@ def modele(rx,ry):   # (points terrain, tangente, côté)
         s=(0,1) if c==0 else (105,-1);y=np.arange(12.84,53.2,.4)
         out.append((np.c_[y*0+s[0]+s[1]*16.5,y],c));out.append((np.c_[s[0]+s[1]*np.arange(0,16.5,.4),np.arange(0,16.5,.4)*0+53.16],c));out.append((np.c_[s[0]+s[1]*np.arange(0,16.5,.4),np.arange(0,16.5,.4)*0+12.84],c))
     y=np.arange(0,66,.4);out.append((np.c_[y*0+52.5,y],0));return out
-cap=cv2.VideoCapture("NOUVELLES_VIDEOS/US Castanet - Colomiers.mp4");cap.set(1,i0+2*int(K[0]))
+cap=cv2.VideoCapture(VIDEO);cap.set(1,i0+2*int(K[0]))
 ker=cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(9,9));OBS=[]
 def mesure(R,H,mod,por=9):
     A,B,N=[],[],[]
@@ -36,7 +37,7 @@ def mesure(R,H,mod,por=9):
     return np.vstack(A),np.vstack(B),np.vstack(N)
 Rs=[]
 for k in K:
-    ok,f=cap.read();cap.grab();g=cv2.cvtColor(cv2.resize(f,(1280,720)),6);Rs.append(cv2.morphologyEx(g,cv2.MORPH_TOPHAT,ker).astype(np.float32))
+    ok,f=cap.read();cap.grab();g=cv2.cvtColor(cv2.resize(f,(1280,720)),6);Rs.append(cv2.morphologyEx(g,cv2.MORPH_TOPHAT,ker))
 mod=modele(8.75,9.0);C=np.zeros((len(K),6))
 def app(p,q):        # petite correction affine de l'image (centrée)
     x=(q[:,0]-640)/640;y=(q[:,1]-430)/200;return q+np.c_[p[0]+p[1]*x+p[2]*y,p[3]+p[4]*x+p[5]*y]
@@ -44,18 +45,18 @@ res=[]
 for t in range(2):   # 2 passes ; correction lissée dans le temps
     for j in range(len(K)):
         base=[HH[0][j],HH[1][j]]
-        P,B,N=mesure(Rs[j],base,mod,12)
+        P,B,N=mesure(Rs[j].astype(np.float32),base,mod,12)
         q=np.where(N[:,2:3]==0,proj(base[0],P),proj(base[1],P))
         fun=lambda p:np.r_[((app(p,q)-B)*N[:,:2]).sum(1),.8*p]
         s=least_squares(fun,C[j],loss="soft_l1",f_scale=1.);C[j]=s.x
         if t==1:res.append(np.median(np.abs(((app(C[j],q)-B)*N[:,:2]).sum(1))))
     C=gaussian_filter1d(median_filter(C,(7,1)),2,axis=0)
-print("correction px max",np.abs(C).max(0).round(1),"écart médian à la peinture",np.median(res).round(2),"pire",max(res).round(2))
+print("mauvaises images",[int(K[j]) for j in np.flatnonzero(np.array(res)>1.8)]);print("correction px max",np.abs(C).max(0).round(1),"écart médian à la peinture",np.median(res).round(2),"pire",max(res).round(2))
 np.savez(M+"/lignes.npz",C=C,H0=HH[0],H1=HH[1],K=K)
 cap.set(1,0);T=[]
-for k in (40,62,75,88,100,113,126,140,160,180,200,225):
-    j=k-30;cap.set(1,i0+2*k);im=cv2.resize(cap.read()[1],(1280,720));im=cv2.convertScaleAbs(im,alpha=1.3,beta=10)
+for k in np.linspace(K0,K1,16).astype(int):
+    j=k-KM;cap.set(1,i0+2*k);im=cv2.resize(cap.read()[1],(1280,720));im=cv2.convertScaleAbs(im,alpha=1.3,beta=10)
     for P,c in mod:
         q=app(C[j],proj(HH[c][j],P));cv2.polylines(im,[np.int32(q*4)],0,(80,80,255),1,16,2)
     cv2.putText(im,str(k),(10,700),0,1,(255,255,255),2);T.append(im[290:720])
-cv2.imwrite(M+"/f.jpg",np.vstack([np.hstack(T[i:i+2]) for i in range(0,12,2)]),[1,85])
+cv2.imwrite(M+"/f.jpg",np.vstack([np.hstack(T[i:i+2]) for i in range(0,16,2)]),[1,85])

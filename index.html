@@ -46,11 +46,19 @@ header nav{display:flex;gap:30px}header nav a,header>a:not(.marque),.langue a{te
 .titre{position:absolute;z-index:3;left:var(--bord);right:var(--bord);top:clamp(104px,16svh,170px);pointer-events:none}
 .titre>*{pointer-events:auto}
 .titre p{font-size:clamp(16px,1.2vw,18.5px);line-height:1.55;max-width:33em;margin:20px 0 28px;color:#ffffffe0}
-.poignee{position:absolute;z-index:3;top:0;bottom:0;width:56px;margin-left:-28px;cursor:ew-resize;touch-action:none;background:none;border:0;padding:0}
-.poignee::before{content:"";position:absolute;left:27.5px;top:50%;bottom:0;width:1px;background:#ffffffd0}
-.poignee i{position:absolute;left:8px;top:75%;width:40px;height:40px;border-radius:50%;border:1px solid #fff;background:#0b0d0c80;backdrop-filter:blur(6px);display:grid;place-items:center}
-.legende{position:absolute;z-index:2;bottom:22px;font-size:14px;white-space:nowrap;pointer-events:none;text-shadow:0 1px 6px #000c}
-.legende.g{right:calc(100% - var(--x) + 16px)}.legende.d{left:calc(var(--x) + 16px)}
+.aide{position:absolute;z-index:2;left:var(--bord);bottom:20px;font-size:14px;pointer-events:none;text-shadow:0 1px 6px #000c}
+.scene.vise{cursor:pointer}
+.fiche{position:absolute;z-index:5;left:0;top:0;width:330px;background:#fff;color:var(--encre);border-radius:6px;box-shadow:0 24px 50px -18px #000a;font-size:15px;line-height:1.35;visibility:hidden;opacity:0;transition:opacity .15s}
+.fiche.la{visibility:visible;opacity:1}
+.fiche .qui{display:flex;align-items:center;gap:10px;padding:13px 16px 11px}.qui b{font-weight:600;font-size:18px;letter-spacing:-.02em}.qui i{flex:none;width:10px;height:10px;border-radius:50%;box-shadow:0 0 0 1px #0b0d0c40}.qui span{color:var(--gris);margin-left:auto}
+.ong{display:flex;gap:20px;padding:0 16px;border-bottom:1px solid var(--trait)}
+.ong button{border:0;background:none;padding:7px 0 9px;min-height:36px;margin-bottom:-1px;font:500 15px var(--texte),system-ui,sans-serif;color:var(--gris);border-bottom:2px solid transparent;cursor:pointer}.ong button:hover{color:var(--encre)}.ong [aria-selected=true]{color:var(--encre);border-color:var(--encre)}
+.pan{display:grid;font-variant-numeric:tabular-nums}.pan>*{grid-area:1/1;padding:5px 16px 0;visibility:hidden}.pan>.on{visibility:visible}
+.pan dl div{display:flex;justify-content:space-between;gap:12px;padding:6.5px 0}.pan dl div+div{border-top:1px solid #edefec}.pan dt{color:#3a403d}.pan dd{font-weight:600}
+.pan ul{list-style:none}.pan li{padding:8px 0 9px}.pan li+li{border-top:1px solid #edefec}.pan li p{display:flex;justify-content:space-between;gap:14px}.pan li p b{flex:none;font-weight:600;white-space:nowrap}
+.jauge{display:flex;align-items:center;gap:10px;margin-top:5px;font-size:13px;color:var(--gris)}.jauge s{flex:1;height:5px;border-radius:3px;background:#e6e9e6;overflow:hidden}.jauge s i{display:block;height:100%;background:var(--encre)}.jauge span{width:7.4em;text-align:right}
+.fiche>small{display:block;margin-top:4px;padding:8px 16px 10px;font-size:12.5px;color:var(--gris);border-top:1px solid var(--trait)}
+.souris{position:absolute;left:0;top:0;z-index:6;pointer-events:none;opacity:0;transition:opacity .2s}
 
 .dessus{background:var(--nuit);color:#fff;padding:clamp(64px,8vw,130px) var(--bord) clamp(56px,7vw,110px)}
 .dessus .tete{display:grid;grid-template-columns:1.25fr 1fr;gap:18px 6vw;align-items:end;margin-bottom:clamp(30px,4vw,60px)}
@@ -84,7 +92,7 @@ th:first-child,td:first-child{text-align:left}td:first-child b{display:inline-bl
 .vue.pt{padding:0;display:block;text-align:left}.vue.pt p{height:52px;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 16px;line-height:1.25}.vue.pt p span:last-child{color:var(--gris);white-space:nowrap}
 .im{position:relative}.im img,.im video{width:100%;aspect-ratio:1280/632;object-fit:cover}.im svg,.im canvas{position:absolute;inset:0;width:100%;height:100%}
 .fichier{position:absolute;left:0;top:0;display:flex;align-items:center;gap:8px;background:#fff;border:1px solid var(--trait);border-radius:4px;padding:9px 13px;box-shadow:0 8px 20px -8px #0005;white-space:nowrap;opacity:0;font-size:14px}
-.curs{position:absolute;left:0;top:0;z-index:3;opacity:0}.onde{position:absolute;left:-22px;top:-22px;width:44px;height:44px;border-radius:50%;border:2px solid var(--encre);opacity:0;z-index:2}
+.curs{position:absolute;left:0;top:0;z-index:3;opacity:0}
 .etapes{list-style:none;padding:0}.etapes li{position:relative;border-top:1px solid var(--trait)}
 .etapes button{display:block;width:100%;text-align:left;background:none;border:0;padding:18px 0 20px;font:inherit;color:var(--gris);cursor:pointer}.etapes b{display:block;font-weight:600;font-size:clamp(18px,1.4vw,21px);letter-spacing:-.02em;line-height:1.3}.etapes span{display:block;font-size:16px;line-height:1.5;margin-top:4px}
 .etapes button:hover b,.etapes .on b{color:var(--encre)}.etapes .on span{color:#3a403d}.etapes i{position:absolute;left:0;right:0;top:-1px;height:2px;background:var(--encre);transform:scaleX(0);transform-origin:0 0}
@@ -124,7 +132,7 @@ footer{background:var(--nuit);color:#a5ada8;padding:36px var(--bord);display:fle
  .une{height:auto;min-height:0;max-height:none;display:flex;flex-direction:column}
  .titre{position:static;padding:108px var(--bord) 38px}.voile{display:none}
  .scene{position:relative;inset:auto;height:auto;aspect-ratio:1/1}
- .poignee::before{top:0}.poignee i{top:66%}.legende{bottom:12px;font-size:13px}.legende.g{right:calc(100% - var(--x) + 11px)}.legende.d{left:calc(var(--x) + 11px)}
+ .aide{bottom:12px;font-size:13px}.fiche{position:relative;transform:none!important;width:auto;min-height:352px;margin:14px var(--bord) 22px;box-shadow:none}
  .dessus .tete,.mesures,.tuto,.mots,.moi,.acces,.etat dl{grid-template-columns:minmax(0,1fr)}
  .mesures{gap:44px}.tuto,.mots{gap:28px}.heure{bottom:auto;top:12px;right:12px;font-size:13px;background:#0b0d0cb8;padding:6px 10px;border-radius:3px;line-height:1.2}.heure b{font-size:17px}
  .ecran{margin-inline:calc(8px - var(--bord))}.vue.pt p{padding:0 12px;font-size:13.5px}.etat dl{gap:30px}
@@ -151,10 +159,16 @@ footer{background:var(--nuit);color:#a5ada8;padding:36px var(--bord);display:fle
     <video id="v" src="/assets/accueil/match.mp4" poster="/assets/accueil/debut.jpg" muted loop playsinline autoplay preload="auto"></video>
     <canvas id="c" aria-hidden="true"></canvas>
     <div class="voile"></div>
-    <span class="legende g">Your video</span><span class="legende d">What Ciprio sees</span>
-    <span class="heure"><b class="mn">49:45</b> 50th minute</span>
-    <button class="poignee" id="p" role="slider" aria-label="Compare the video with what Ciprio sees" aria-valuemin="0" aria-valuemax="100" aria-valuenow="40"><i><svg width="24" height="16" fill="none" stroke="#fff" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M7 2 2 8l5 6M17 2l5 6-5 6"/></svg></i></button>
+    <span class="aide">Click on a player</span>
+    <span class="heure"><b class="mn">49:37</b> 50th minute</span>
   </div>
+  <div class="fiche" id="fiche">
+    <div class="qui"><i id="fCoul"></i><b id="fNom"></b><span id="fPoste"></span></div>
+    <div class="ong" role="tablist"><button type="button" role="tab" id="o0" aria-controls="p0">Statistics</button><button type="button" role="tab" id="o1" aria-controls="p1">Coach's instructions</button></div>
+    <div class="pan"><dl id="p0" role="tabpanel" aria-labelledby="o0"></dl><ul id="p1" role="tabpanel" aria-labelledby="o1"></ul></div>
+    <small>Speed is measured. Other figures are examples.</small>
+  </div>
+  <svg class="souris" id="souris" aria-hidden="true" width="22" height="26" viewBox="0 0 22 26"><path d="M2 1.5v19l5-4.6 3.3 7.6 3.6-1.6-3.3-7.4 6.9-.4z" fill="#0b0d0c" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/></svg>
 </section>
 
 <section class="dessus" id="stats">
@@ -168,9 +182,9 @@ footer{background:var(--nuit);color:#a5ada8;padding:36px var(--bord);display:fle
       <div class="pied"><span><b style="background:var(--jaune)"></b>Team in yellow</span><span><b style="background:var(--bleu)"></b>Team in blue</span><span><b style="border:1px solid #fff"></b>Referee</span></div>
     </div>
     <div>
-      <p class="chrono"><b class="mn">49:45</b> 50th minute</p>
+      <p class="chrono"><b class="mn">49:37</b> 50th minute</p>
       <table><thead><tr><th scope="col">Player</th><th scope="col">Distance</th><th scope="col">Speed</th><th scope="col">Top speed</th></tr></thead><tbody id="tab"></tbody></table>
-      <p class="note">Measured over these eleven seconds, for players whose number can be read on screen. Full matches are still being tested.</p>
+      <p class="note">Measured over these twenty-seven seconds, while the player is on camera, for those whose number can be read. Full matches are still being tested.</p>
     </div>
   </div>
 </section>
@@ -185,9 +199,9 @@ footer{background:var(--nuit);color:#a5ada8;padding:36px var(--bord);display:fle
         <div class="vue" data-v="1"><div class="zone" id="tZone"><strong>Drop your match video here</strong><small>or paste your Veo link</small></div>
           <div class="envoi" id="tEnvoi"><p><strong id="tEtat">Uploading video</strong><span id="tPc">0%</span></p><div class="barre"><i id="tBarre"></i></div><p><small>saturday-match.mp4</small><small id="tMin">0 min 00</small></p></div></div>
         <div class="vue pt" data-v="2"><p><span id="tQuoi"></span><span id="tNb"></span></p><div class="im"><img src="/assets/accueil/affiche.jpg" alt=""><svg viewBox="0 0 1280 632" id="tSvg"></svg></div></div>
-        <div class="vue pt" data-v="3"><p><span>Pitch and players are being followed</span><span class="mn2">49:45</span></p><div class="im"><video id="tV" src="/assets/accueil/match.mp4" poster="/assets/accueil/debut.jpg" muted loop playsinline preload="metadata" tabindex="-1"></video><canvas id="tC"></canvas></div></div>
+        <div class="vue pt" data-v="3"><p><span>Pitch and players are being followed</span><span class="mn2">49:37</span></p><div class="im"><video id="tV" src="/assets/accueil/match.mp4" poster="/assets/accueil/debut.jpg" muted loop playsinline preload="metadata" tabindex="-1"></video><canvas id="tC"></canvas></div></div>
         <div class="fichier" id="tFich"><svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor"><path d="M4 2.5v11l9-5.5z"/></svg>saturday-match.mp4</div>
-        <svg class="curs" id="tCurs" width="22" height="26" viewBox="0 0 22 26"><path d="M2 1.5v19l5-4.6 3.3 7.6 3.6-1.6-3.3-7.4 6.9-.4z" fill="#0b0d0c" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/></svg><i class="onde" id="tOnde"></i>
+        <svg class="curs" id="tCurs" width="22" height="26" viewBox="0 0 22 26"><path d="M2 1.5v19l5-4.6 3.3 7.6 3.6-1.6-3.3-7.4 6.9-.4z" fill="#0b0d0c" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/></svg>
       </div>
     </div>
     <div>
@@ -218,7 +232,7 @@ footer{background:var(--nuit);color:#a5ada8;padding:36px var(--bord);display:fle
   <h2>What works, and what's left to do</h2>
   <dl>
     <div><dt>Works today</dt><dd>The pitch. Its lines are followed for the whole match, even when the camera pans and zooms. Tested on Veo footage.</dd></div>
-    <div><dt>In progress</dt><dd>The players and the ball. The footage, distances and speeds on this page come from those tests, on a real match.</dd></div>
+    <div><dt>In progress</dt><dd>The players and the ball. The footage, distances and speeds on this page come from those tests, on a real match. At the top of the page, the match totals and the instruction scores are examples.</dd></div>
     <div><dt>Next</dt><dd>The report: each instruction, with the moments in the match that back it up or contradict it.</dd></div>
   </dl>
 </section>
@@ -246,34 +260,34 @@ footer{background:var(--nuit);color:#a5ada8;padding:36px var(--bord);display:fle
 
 <script>
 {
-const $=(i)=>document.getElementById(i),v=$("v"),c=$("c"),p=$("p"),plan=$("plan"),scene=$("scene");
-const COUL=["#ffe14a","#6aa5ff","#fff"],VW=1280,VH=632;
-let S=null,T=null,x=.4,vu=0;   // vu = image de la vidéo réellement affichée
+const $=(i)=>document.getElementById(i),v=$("v"),c=$("c"),plan=$("plan"),scene=$("scene"),une=$("une"),fiche=$("fiche");
+const COUL=["#ffe14a","#6aa5ff","#fff","#ffe14a"]   /* jaune, bleu, arbitre, gardien jaune */,VW=1280,VH=632;
+let S=null,T=null,vu=0;   // vu = image de la vidéo réellement affichée
 const taille=(k)=>{const r=k.getBoundingClientRect(),d=Math.min(devicePixelRatio||1,2),w=Math.round(r.width*d),h=Math.round(r.height*d);if(k.width!==w||k.height!==h){k.width=w;k.height=h}const g=k.getContext("2d");g.setTransform(d,0,0,d,0,0);g.clearRect(0,0,r.width,r.height);return[g,r.width,r.height]};
 const place=(j,f)=>{const a=f-j.d,i=Math.floor(a),n=j.p.length;if(a<0||a>n-1)return null;const A=j.p[i],B=j.p[Math.min(i+1,n-1)],u=a-i;if(!A||!B)return null;const q=A.map((z,k)=>z+(B[k]-z)*u);q.o=Math.min(1,j.d?a/4:1,j.d+n<S.n?(n-1-a)/4:1);return q};
 const mmss=(t)=>Math.floor(t/60)+":"+String(Math.floor(t%60)).padStart(2,"0"),heure=(f)=>mmss(T.debut+f/S.ips);
-function trace(toile,f,x){   // terrain, joueurs et vitesses par-dessus la vidéo, à droite de x
+function trace(toile,f){   // tutoriel : terrain, joueurs et vitesses par-dessus la vidéo
   const [g,w,h]=taille(toile);
   const e=Math.max(w/VW,h/VH),ox=(w-VW*e)/2,oy=h-VH*e;
-  g.save();g.beginPath();g.rect(w*x,0,w,h);g.clip();g.translate(ox,oy);g.scale(e,e);
+  g.save();g.translate(ox,oy);g.scale(e,e);
   g.strokeStyle="#ffffffd0";g.lineWidth=1.25/e;g.lineJoin="round";
-  for(const l of S.lignes[Math.min(S.lignes.length-1,Math.round(f*2))]){g.beginPath();for(let i=0;i<l.length;i+=2)g.lineTo(l[i],l[i+1]);g.stroke()}
+  for(const l of S.lignes[Math.max(0,Math.min(S.lignes.length-1,Math.round(f*2)-S.l0))]){g.beginPath();for(let i=0;i<l.length;i+=2)g.lineTo(l[i],l[i+1]);g.stroke()}
   for(const j of S.joueurs){const q=place(j,f);if(!q)continue;const[X,Y,,H]=q;g.globalAlpha=q.o;
     g.beginPath();g.ellipse(X,Y-1,H*.36,H*.12,0,0,7);g.strokeStyle=COUL[j.e];g.lineWidth=1.6/e;g.stroke()}
   // vitesses : relues trois fois par seconde ; une étiquette qui en toucherait une autre s'efface
   const mm=w<560,L=[],F=Math.floor(f/5)*5,vis=toile.vis||(toile.vis=S.joueurs.map(()=>0));g.font=`600 ${(mm?10.5:13)/e}px Geist,system-ui,sans-serif`;g.textAlign="center";g.lineJoin="round";
   for(const i of T.ordre){const j=S.joueurs[i],q=place(j,f);if(!q||j.e===2){vis[i]=0;continue}
     const[X,Y,,H]=q,V=T.joueurs[i].v,t=Math.round(V[Math.max(0,Math.min(V.length-1,F-j.d))])+" km/h",l=(mm?21:27)/e,b=(mm?12:15)/e,y=Y+H*.12+b;
-    const libre=(!mm||L.length<4)&&y<VH-5/e&&X-l>(w*x-ox)/e&&X+l<(w-ox)/e&&L.every(([a,c,d])=>Math.abs(a-X)>l+d+8/e||Math.abs(c-y)>b);if(libre)L.push([X,y,l]);
+    const libre=(!mm||L.length<4)&&y<VH-5/e&&X-l>-ox/e&&X+l<(w-ox)/e&&L.every(([a,c,d])=>Math.abs(a-X)>l+d+8/e||Math.abs(c-y)>b);if(libre)L.push([X,y,l]);
     vis[i]+=((libre?1:0)-vis[i])*(libre?.12:1);if(vis[i]<.05)continue;
     g.globalAlpha=q.o*vis[i];g.strokeStyle="#0b0d0cb0";g.lineWidth=3/e;g.strokeText(t,X,y);g.fillStyle="#fff";g.fillText(t,X,y)}
   g.restore();
 }
 function dessine(f){
-  trace(c,f,x);
+  haut(f);
   for(const e of document.querySelectorAll(".mn"))e.textContent=heure(f);
   for(const l of T.lignes){const a=Math.max(0,Math.min(l.J.v.length-1,Math.round(f)-l.j.d)),k=Math.floor(a/5)*5;
-    l.c[0].textContent=Math.round(l.J.d[a]);l.c[1].textContent=Math.round(l.J.v[k]);l.c[2].textContent=Math.round(l.max[a])}
+    l.c[0].textContent=Math.round(l.J.d[a]);l.c[1].textContent=l.J.v[k]==null?"–":Math.round(l.J.v[k]);l.c[2].textContent=Math.round(l.max[a])}
   let g,w,h;
   // plan
   [g,w,h]=taille(plan);const s=w/105,cy=33,H=h/s,dy=(66-H)/2; g.scale(s,s);
@@ -292,35 +306,119 @@ function dessine(f){
     const n=T.joueurs[S.joueurs.indexOf(j)].n;if(n){g.fillStyle="#fff";g.font=`500 ${(w<560?10.5:12.5)/s}px Geist,system-ui,sans-serif`;g.textAlign="left";g.fillText(n,q[4]+r*1.5,Y(q[5])-r*.7)}}
   g.restore();
 }
-function regle(n){x=Math.min(.97,Math.max(.03,n));scene.style.setProperty("--x",x*100+"%");p.style.left=x*100+"%";p.setAttribute("aria-valuenow",Math.round(x*100));if(S&&T)dessine(vu)}
-p.addEventListener("pointerdown",(e)=>{p.setPointerCapture(e.pointerId)});
-p.addEventListener("pointermove",(e)=>{if(p.hasPointerCapture(e.pointerId)){const r=scene.getBoundingClientRect();regle((e.clientX-r.left)/r.width)}});
-p.addEventListener("keydown",(e)=>{const d={ArrowLeft:-.04,ArrowRight:.04}[e.key];if(d){e.preventDefault();regle(x+d)}});
+// ---- haut de page : des ronds cliquables, la fiche du joueur, et une souris qui montre comment faire
+// Seule la vitesse est mesurée. Totaux et notes des consignes : exemples inventés, selon le poste (dit sous la fiche).
+// poste : km, passes, tirs (dont cadrés), une statistique du poste, trois consignes [phrase, réussi, demandé]
+const POSTES={
+ gardien:["Goalkeeper",2.4,[15,19],null,["Saves",4,6],[["You play short to your centre-backs.",11,13],["You come out for balls behind the defence.",3,4],["You push the line up.",6,11]]],
+ latG:["Left-back",5.3,[22,27],[0,0],["Duels won",6,8],[["You don't let their winger turn.",9,11],["You cover your centre-back when he steps out.",7,8],["You go forward when the 11 cuts inside.",4,9]]],
+ latD:["Right-back",5.2,[20,26],[0,0],["Duels won",5,8],[["You stay level when the ball is far away.",10,12],["You close the inside.",8,10],["You overlap down the wing.",3,8]]],
+ central:["Centre-back",4.6,[33,36],[1,0],["Balls won",7,null],[["You play out short, even under pressure.",17,20],["You follow your striker when he drops off.",6,9],["You step up with the line.",12,15]]],
+ milieu:["Midfielder",5.8,[28,34],[1,0],["Balls won",6,null],[["When we lose it, you press within five seconds.",10,13],["You make yourself available behind the ball.",18,22],["You switch play whenever you can.",3,7]]],
+ meneur:["Attacking midfielder",5.6,[31,37],[2,1],["Forward passes",13,21],[["When we lose it, press within five seconds.",9,12],["You ask for the ball between the lines.",11,14],["You shoot when the middle opens up.",2,5]]],
+ aileG:["Left winger",5.1,[14,19],[3,2],["Dribbles completed",4,7],[["You stay wide, along the touchline.",17,20],["You track back on their full-back.",9,12],["You attack the space behind them.",3,8]]],
+ aileD:["Right winger",5.2,[13,18],[2,1],["Dribbles completed",3,6],[["You press their full-back on his first touch.",8,11],["You cut in on your left foot.",5,7],["You attack the far post.",2,6]]],
+ buteur:["Striker",4.9,[9,13],[4,2],["Aerial duels won",4,9],[["You go to their centre-back as soon as he turns.",9,12],["You hold the ball up with your back to goal.",6,9],["You attack the near post.",2,6]]]};
+const QUI={Y10:"meneur",Y11:"aileG",Y3:"latG",Y8:"milieu",Y2:"milieu",Y1:"buteur",Yw:"aileD",YF:"latD",Y5:"central",Y4:"central",GK:"gardien",
+ B2:"latD",B3:"latG",B4:"central",B12:"central",B6:"milieu",B8:"milieu",B10:"meneur",BR:"aileG",B7:"aileD",B9:"buteur"};
+const DEMO=[["Y10",22,80],["Y11",142,198],["Y3",256,314]],FIN_DEMO=388;   // joueur, image du clic, image du clic sur l'onglet
+const SUR=" of ",VIRG=".",onglets=[$("o0"),$("o1")],souris=$("souris"),bas=matchMedia("(max-width:820px)");
+let pan=.5,choix=null,coach=0,visiteur=false,avantF=0,horloge=0,absent=0,PL=null,cadre=[0,0,1,0,0];
+const num=(n)=>S.joueurs.findIndex((j)=>j.nom===n),fiches={};
+function lire(nom){   // chiffres d'exemple : toujours les mêmes pour un joueur donné, un peu différents d'un joueur à l'autre
+  if(fiches[nom])return fiches[nom];
+  const [poste,km,pa,ti,plus,cs]=POSTES[QUI[nom]],h=DEMO.some((d)=>d[0]===nom)?0:[...nom].reduce((a,l)=>a*7+l.charCodeAt(0),3),d=h?h%5-2:0;
+  return fiches[nom]={poste,km:(km+d*.1).toFixed(1).replace(".",VIRG),passes:(pa[0]+d)+SUR+(pa[1]+d+(h?h%3:0)),tirs:ti&&(ti[0]?ti[0]+(ti[1]?", "+ti[1]+" on target":", off target"):"0"),
+    plus:[plus[0],plus[1]+(plus[2]?SUR+plus[2]:"")],cs:cs.map(([t,a,b],i)=>[t,h?Math.max(1,Math.min(b,a+(h>>i)%3-1)):a,b])};
+}
+function remplir(){
+  const i=num(choix),F=lire(choix),n=T.joueurs[i].n;
+  $("fCoul").style.background=COUL[S.joueurs[i].e];$("fNom").textContent=n?"No. "+n:F.poste;$("fPoste").textContent=n?F.poste:"";
+  $("p0").innerHTML=[["Current speed",'<span id="fV"></span> km/h'],["Time played",'<span id="fT"></span> min'],["Distance covered",F.km+" km"],["Passes completed",F.passes],F.tirs&&["Shots",F.tirs],F.plus].filter(Boolean).map(([a,b])=>`<div><dt>${a}</dt><dd>${b}</dd></div>`).join("");
+  $("p1").innerHTML=F.cs.map(([t,a,b])=>`<li><p><span>${t}</span><b>${a}${SUR}${b}</b></p><div class="jauge"><s><i style="width:${a/b*100}%"></i></s><span>${a/b>=.75?"Followed":a/b>=.5?"Partly":"Not enough"}</span></div></li>`).join("");
+}
+const vers=(q,e,w,R)=>Math.max(0,Math.min(1,(q[0]*e-w/2)/R));   // part de l'image à montrer pour centrer un joueur
+const ecran=([X,Y])=>[X*cadre[2]+cadre[0],Y*cadre[2]+cadre[1]];
+function poser(f){   // place de la fiche : près du joueur, sans cacher ni le titre ni l'endroit où il va courir
+  if(bas.matches){PL=null;return}
+  const w=une.clientWidth,h=une.clientHeight,W=fiche.offsetWidth,H=fiche.offsetHeight,u=une.getBoundingClientRect(),J=S.joueurs[num(choix)],r=document.createRange();
+  const gene=[...document.querySelectorAll(".titre>*")].flatMap((e)=>{r.selectNodeContents(e);return[...(e.className?[e.getBoundingClientRect()]:r.getClientRects())]}).map((q)=>[q.left-u.left-14,q.top-u.top-10,q.right-u.left+14,q.bottom-u.top+10]);
+  const trajet=[],e=cadre[2],R=VW*e-w;let z=pan;for(let t=0;t<118;t+=.5){const q=place(J,f+t);if(!q)continue;if(R>1)z+=(vers(q,e,w,R)-z)*.07;if(t%5===0)trajet.push([q[0]*e-R*z,ecran(q)[1],q[3]*e])}
+  const B=parseFloat(getComputedStyle(scene.querySelector(".aide")).left);let mieux=[1e9];
+  for(let x=B;x<=w-B-W;x+=24)for(let y=84;y<=h-H-20;y+=24){let k=0;
+    for(const g of gene)k+=Math.max(0,Math.min(g[2],x+W)-Math.max(g[0],x))*Math.max(0,Math.min(g[3],y+H)-Math.max(g[1],y))*.12;
+    for(const [a,b,t] of trajet)if(a>x-t*.45&&a<x+W+t*.45&&b>y-6&&b-t<y+H+6)k+=600;
+    if(y+H>h-68&&x+W>w-B-190)k+=400;   // horloge
+    k+=Math.hypot(x+W/2-trajet[0][0],y+H/2-trajet[0][1])*.5;if(k<mieux[0])mieux=[k,x,y]}
+  PL=[mieux[1],mieux[2]];fiche.style.transform=`translate(${PL[0]}px,${PL[1]}px)`;
+}
+function montrer(nom,o,f){
+  if(nom!==choix){choix=nom;if(nom){remplir();poser(f)}fiche.classList.toggle("la",!!nom);coach=-1}
+  if(nom&&o!==coach){coach=o;[0,1].forEach((i)=>{onglets[i].setAttribute("aria-selected",i===o);$("p"+i).classList.toggle("on",i===o)})}
+}
+function haut(f){
+  if(f<avantF-20){visiteur=false;pan=.5}avantF=f;
+  if(!visiteur){const d=f<FIN_DEMO&&DEMO.findLast((d)=>f>=d[1]);montrer(d?d[0]:null,d&&f>=d[2]?1:0,f)}
+  // la vue suit doucement le joueur choisi (surtout utile au téléphone, où l'image est coupée)
+  const [g,w,h]=taille(c),e=Math.max(w/VW,h/VH),reste=VW*e-w,cible=visiteur?choix:(DEMO.find((d,i)=>f<(DEMO[i+1]?DEMO[i+1][1]-26:1e9))||DEMO[2])[0],qc=cible&&place(S.joueurs[num(cible)],f);
+  if(qc&&reste>1)pan+=(vers(qc,e,w,reste)-pan)*(f<3?1:.07);
+  cadre=[-reste*pan,h-VH*e,e];v.style.objectPosition=pan*100+"% 100%";
+  g.save();g.translate(cadre[0],cadre[1]);g.scale(e,e);
+  for(const j of S.joueurs){const q=place(j,f);if(!q)continue;const[X,Y,,H]=q,oui=j.nom===choix;g.globalAlpha=q.o;
+    g.beginPath();g.ellipse(X,Y-H*.05,H*(oui?.44:.36),H*(oui?.15:.12),0,0,7);g.strokeStyle=COUL[j.e];if(oui){g.fillStyle=COUL[j.e]+"59";g.fill()}g.lineWidth=(oui?2.6:1.6)/e;g.stroke()}
+  g.restore();
+  if(choix){const i=num(choix),j=S.joueurs[i],q=place(j,f),k=Math.floor(f/5)*5-j.d,V=T.joueurs[i].v;
+    if(q){absent=0;$("fV").textContent=Math.round(V[Math.max(0,Math.min(V.length-1,k))]??V[Math.floor(f-j.d)]??0);
+      if(PL){const[a,b]=ecran(q),W=fiche.offsetWidth,H=fiche.offsetHeight,x=Math.max(PL[0],Math.min(PL[0]+W,a)),y=Math.max(PL[1],Math.min(PL[1]+H,b));   // trait entre la fiche et le joueur
+        if(Math.hypot(a-x,b-y)>q[3]*e*.5){g.beginPath();g.moveTo(x,y);const t=Math.atan2(y-b,x-a);g.lineTo(a+Math.cos(t)*q[3]*e*.44,b+Math.sin(t)*q[3]*e*.15);g.strokeStyle="#ffffffc0";g.lineWidth=1;g.stroke()}}}
+    else if(visiteur&&++absent>40){visiteur=false}
+    $("fT").textContent=Math.floor((T.debut+f/S.ips)/60)}
+}
+const doucement=(u)=>u<=0?0:u>=1?1:u*u*(3-2*u);
+function pointeur(f){   // la souris : va au joueur, clique, va à l'onglet, clique
+  const vis=!visiteur&&!calme&&f<FIN_DEMO+6;souris.style.opacity=vis?1:0;if(!vis)return;
+  const corps=([n,t])=>{const q=place(S.joueurs[num(n)],t);return ecran([q[0],q[1]-q[3]*.5])},ong=()=>{const a=onglets[1].getBoundingClientRect(),u=une.getBoundingClientRect();return[a.left-u.left+a.width*.55,a.top-u.top+a.height*.55]};
+  const w=une.clientWidth,i=DEMO.findLastIndex((d)=>f>=d[1]),d=DEMO[i],s=DEMO[i+1],y0=bas.matches?scene.offsetTop:0;
+  const joueur=(d)=>{const q=corps(d);return[q[0],q[1]+y0]};
+  let A,B,u;
+  if(d&&f<d[2]+14){A=joueur(d);B=ong();u=doucement((f-d[2]+17)/15)}
+  else if(s){A=d?ong():[w*.6,y0+scene.clientHeight*.86];B=joueur(s);u=doucement((f-s[1]+20)/18)}
+  else{A=B=ong();u=0}
+  const L=Math.hypot(B[0]-A[0],B[1]-A[1])*.07*Math.sin(Math.PI*u),X=A[0]+(B[0]-A[0])*u,Y=A[1]+(B[1]-A[1])*u-L,clic=DEMO.some((d)=>(f>=d[1]-1&&f<d[1]+2)||(f>=d[2]-1&&f<d[2]+2));
+  souris.style.transform=`translate(${X-2}px,${Y-1}px) scale(${clic?.86:1})`;
+}
+const sous=(ev)=>{if(!S||!T)return null;const r=scene.getBoundingClientRect(),x=ev.clientX-r.left,y=ev.clientY-r.top;let m=[1,null];
+  for(const j of S.joueurs){const q=j.e!==2&&place(j,vu);if(!q)continue;const[a,b]=ecran(q),t=q[3]*cadre[2],d=Math.max(Math.abs(x-a)/(t*.42+9),Math.abs(y-b+t*.45)/(t*.65+9));if(d<m[0])m=[d,j.nom]}return m[1]};
+une.addEventListener("click",(ev)=>{if(!T||ev.target.closest("a,.fiche"))return;const n=sous(ev);visiteur=!!n;if(n){montrer(n,0,vu);absent=0}else if(calme)montrer(null,0,vu);dessine(vu)});
+une.addEventListener("pointermove",(ev)=>{scene.classList.toggle("vise",ev.pointerType==="mouse"&&!!sous(ev))});
+onglets.forEach((b,i)=>b.addEventListener("click",()=>{if(choix){visiteur=true;montrer(choix,i,vu)}}));
 const calme=matchMedia("(prefers-reduced-motion:reduce)").matches;if(calme){v.autoplay=false;v.pause()}
 Promise.all(["/assets/accueil/suivi.json","/assets/accueil/stats.json"].map((u)=>fetch(u).then((r)=>r.json()))).then(([d,t])=>{S=d;T=t;
   T.ordre=S.joueurs.map((_,i)=>i).sort((a,b)=>!!T.joueurs[b].n-!!T.joueurs[a].n||S.joueurs[b].p[0][3]-S.joueurs[a].p[0][3]);
-  T.lignes=S.joueurs.map((j,i)=>({j,J:T.joueurs[i]})).filter((l)=>l.J.n).sort((a,b)=>b.J.d.at(-1)-a.J.d.at(-1)).slice(0,7).map((l)=>{
+  T.lignes=S.joueurs.map((j,i)=>({j,J:T.joueurs[i]})).filter((l)=>l.J.n).sort((a,b)=>b.J.d.at(-1)-a.J.d.at(-1)).slice(0,8).map((l)=>{
     const tr=$("tab").insertRow();tr.innerHTML=`<td><b style="background:${COUL[l.j.e]}"></b>No. ${l.J.n}</td><td><span></span><small>m</small></td><td><span></span><small>km/h</small></td><td><span></span><small>km/h</small></td>`;
-    let m=0;return{...l,c:tr.querySelectorAll("span"),max:l.J.v.map((v)=>m=Math.max(m,v))}});
+    let m=0;return{...l,c:tr.querySelectorAll("span"),max:l.J.v.map((v)=>m=Math.max(m,v||0))}});
   tutoriel();
-  regle(x);
-  if(v.requestVideoFrameCallback){const b=(_,m)=>{dessine(vu=m.mediaTime*S.ips);v.requestVideoFrameCallback(b)};v.requestVideoFrameCallback(b)}
-  else{const b=()=>{dessine(vu=v.currentTime*S.ips);requestAnimationFrame(b)};b()}
-  addEventListener("resize",()=>dessine(vu));
+  if(calme){visiteur=true;v.currentTime=52/S.ips;vu=52;montrer("Y10",0,vu)}
+  if(!choix){choix="Y10";remplir();choix=null}
+  dessine(vu);
+  if(v.requestVideoFrameCallback){const b=(_,m)=>{horloge=performance.now();dessine(vu=m.mediaTime*S.ips);v.requestVideoFrameCallback(b)};v.requestVideoFrameCallback(b)}
+  else{const b=()=>{horloge=performance.now();dessine(vu=v.currentTime*S.ips);requestAnimationFrame(b)};b()}
+  const suivre=()=>{pointeur(vu+(v.paused?0:Math.min(.1,(performance.now()-horloge)/1000)*S.ips));requestAnimationFrame(suivre)};suivre();
+  addEventListener("resize",()=>{dessine(vu);if(choix){poser(vu);dessine(vu)}});
 });
-regle(x);
 // ---- tutoriel : tout dépend d'un seul temps t (secondes), donc on peut aller à n'importe quelle étape
 function tutoriel(){
-  const boite=$("ecran").querySelector(".corps"),vues=[...boite.querySelectorAll(".vue")],li=[...$("etapes").children],curs=$("tCurs"),fich=$("tFich"),onde=$("tOnde"),tv=$("tV"),tc=$("tC");
+  const boite=$("ecran").querySelector(".corps"),vues=[...boite.querySelectorAll(".vue")],li=[...$("etapes").children],curs=$("tCurs"),fich=$("tFich"),tv=$("tV"),tc=$("tC");
   const DEB=[0,4.2,7.4,14.4],FIN=20.4,PT=[8.4,9.4,10.4,11.4,12.4],QUOI=["the halfway line, on the far touchline","the halfway line, top of the centre circle","the halfway line, bottom of the centre circle","the left edge of the centre circle","the right edge of the centre circle"];
-  $("tSvg").innerHTML=S.lignes[172].map((l)=>`<path pathLength="1" fill="none" stroke="#fff" stroke-width="2.2" stroke-dasharray="1" stroke-dashoffset="1" d="M${l.reduce((o,v,i)=>o+(i?(i%2?",":" L"):"")+v,"")}"/>`).join("")+S.clics.map(([a,b])=>`<g transform="translate(${a} ${b})" opacity="0"><circle r="13" fill="#0b0d0c66" stroke="#fff" stroke-width="2.4"/><circle r="3.2" fill="#fff"/></g>`).join("");
+  $("tSvg").innerHTML=S.lignes[S.arret*2-S.l0].map((l)=>`<path pathLength="1" fill="none" stroke="#fff" stroke-width="2.2" stroke-dasharray="1" stroke-dashoffset="1" d="M${l.reduce((o,v,i)=>o+(i?(i%2?",":" L"):"")+v,"")}"/>`).join("")+S.clics.map(([a,b])=>`<g transform="translate(${a} ${b})" opacity="0"><circle r="13" fill="#0b0d0c66" stroke="#fff" stroke-width="2.4"/><circle r="3.2" fill="#fff"/></g>`).join("");
   const lg=[...$("tSvg").querySelectorAll("path")],pt=[...$("tSvg").querySelectorAll("g")];
   const borne=(v)=>Math.max(0,Math.min(1,v)),doux=(u)=>u*u*(3-2*u);
   const pc=(a,b)=>()=>[boite.clientWidth*a,boite.clientHeight*b],mil=(e)=>()=>{const r=e.getBoundingClientRect(),q=boite.getBoundingClientRect();return[r.left-q.left+r.width/2,r.top-q.top+r.height/2]};
   const sur=(i)=>()=>{const w=boite.clientWidth;return[S.clics[i][0]/1280*w,52+S.clics[i][1]/1280*w]};
   const K=[[0,pc(.74,.86)],[.7,pc(.74,.86)],[1.7,mil($("tBtn"))],[2.5,mil($("tBtn"))],[2.55,pc(.9,.94)],[3.9,mil($("tZone"))],[7.4,pc(.8,.8)],...PT.flatMap((t,i)=>[[t-.12,sur(i)],[t+.3,sur(i)]])];
   const CLIC=[1.95,...PT];
-  let t=0,avant=0,marche=!calme,visible=false,et=-1;
+  tv.currentTime=8;let t=0,avant=0,marche=!calme,visible=false,et=-1;
   function montre(){
     const e=DEB.findLastIndex((d)=>t>=d);
     const v=t<2.5?0:t<7.4?1:t<14.4?2:3;vues.forEach((n,i)=>n.style.opacity=i===v?1:0);
@@ -329,7 +427,7 @@ function tutoriel(){
     // curseur
     let i=K.findIndex((k)=>k[0]>t);i=i<0?K.length:i;const A=K[i-1],B=K[i]||A,u=B===A?0:doux((t-A[0])/(B[0]-A[0])),a=A[1](),b=B[1](),X=a[0]+(b[0]-a[0])*u,Y=a[1]+(b[1]-a[1])*u;
     curs.style.transform=`translate(${X-2}px,${Y-1}px)`;curs.style.opacity=t<4.2||(t>7.5&&t<13)?1:0;
-    const cl=CLIC.findLast((k)=>t>=k&&t<k+.45);if(cl!==undefined){const z=(t-cl)/.45;onde.style.transform=`translate(${X}px,${Y}px) scale(${.3+z*.8})`;onde.style.opacity=1-z;onde.style.borderColor=v===2?"#fff":"#0b0d0c"}else onde.style.opacity=0;
+    if(CLIC.some((k)=>t>=k-.05&&t<k+.13))curs.style.transform+=" scale(.86)";
     $("tBtn").style.transform=t>1.95&&t<2.15?"scale(.96)":"";
     // fichier déposé puis envoi
     const tient=t>=2.55&&t<4.1;fich.style.opacity=tient?1:0;fich.style.transform=`translate(${Math.min(X+12,boite.clientWidth-175)}px,${Y+10}px)`;$("tZone").classList.toggle("on",t>3.5&&t<4.2);
@@ -340,9 +438,9 @@ function tutoriel(){
     $("tQuoi").textContent=n<5?"Click "+QUOI[n]:"The pitch is set";$("tNb").textContent=n+" / 5";
     const d=1-doux(borne((t-12.8)/1));lg.forEach((g)=>g.setAttribute("stroke-dashoffset",d));
     // résultat
-    if(v===3){if(marche&&visible&&tv.paused)tv.play().catch(()=>{});if((!marche||!visible)&&!tv.paused)tv.pause()}else if(!tv.paused){tv.pause();tv.currentTime=0}
+    if(v===3){if(marche&&visible&&tv.paused)tv.play().catch(()=>{});if((!marche||!visible)&&!tv.paused)tv.pause()}else if(!tv.paused){tv.pause();tv.currentTime=8}
   }
-  const suit=(f)=>{trace(tc,f,0);boite.querySelector(".mn2").textContent=heure(f)};
+  const suit=(f)=>{trace(tc,f);boite.querySelector(".mn2").textContent=heure(f)};
   if(tv.requestVideoFrameCallback){const b=(_,m)=>{suit(m.mediaTime*S.ips);tv.requestVideoFrameCallback(b)};tv.requestVideoFrameCallback(b)}else tv.addEventListener("timeupdate",()=>suit(tv.currentTime*S.ips));
   function tour(h){if(!marche||!visible){avant=0;return}if(avant)t+=Math.min(.1,(h-avant)/1000);avant=h;if(t>=FIN)t=0;montre();requestAnimationFrame(tour)}
   const va=(n)=>{marche=n;$("tPause").textContent=n?"Pause":"Play the walkthrough";avant=0;montre();if(n&&visible)requestAnimationFrame(tour)};
